@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const subjects = [
+  {
+    slug: 'cong-nghe',
+    name: 'Công nghệ',
+    description: 'Kết nối tri thức · 5 đề luyện tập có chấm điểm',
+  },
+];
+---
+
+<BaseLayout title="Ôn tập học kỳ 1" description="Đề ôn tập học kỳ 1 cho học sinh lớp 3.">
+  <h1 class="page-title">Ôn tập học kỳ 1</h1>
+
+  <section aria-labelledby="lop-3">
+    <h2 class="section-title" id="lop-3">Lớp 3</h2>
+    <ul class="post-list">
+      {subjects.map(({ slug, name, description }) => (
+        <li>
+          <a class="post-link" href={`/on-tap/lop-3/hoc-ky-1/${slug}.html`}>{name}</a>
+          <p class="post-excerpt">{description}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+</BaseLayout>

@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ôn Tập Công Nghệ Lớp 3 - Học Kì 1 (Kết Nối Tri Thức)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #f0f9ff 0%, #fefce8 100%);
+      min-height: 100vh;
+    }
+    body.text-xl-mode {
+      font-size: 1.15rem;
+    }
+    body.text-xl-mode .q-title {
+      font-size: 1.35rem;
+      line-height: 1.6;
+    }
+    body.text-xl-mode .opt-text {
+      font-size: 1.2rem;
+    }
+    .option-card {
+      transition: all 0.18s ease;
+    }
+    .option-card:hover:not(.locked) {
+      transform: translateY(-1px);
+      border-color: #38bdf8;
+      background-color: #f0f9ff;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-16">
+  <!-- Header -->
+  <header class="bg-white/90 backdrop-blur border-b border-sky-100 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-2xl shadow-sm">
+          💡
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-sky-900 leading-tight">
+            Công Nghệ Lớp 3 – Học Kì 1
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 font-medium">
+            Sách Kết Nối Tri Thức • Bộ 5 Đề Luyện Thi & Chấm Điểm
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="fontSizeBtn" type="button"
+          class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+          🔍 Cỡ chữ: Vừa
+        </button>
+        <div class="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+          <span>⭐</span>
+          <span id="totalStarsDisplay">0 sao</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exam Tabs -->
+    <div id="examTabsContainer" class="max-w-4xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto"></div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-4 pt-6">
+    <!-- Score Summary Banner (hidden until submitted) -->
+    <div id="scoreBanner" class="hidden mb-6 rounded-2xl p-5 border-2 shadow-sm transition-all">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div class="text-sm font-bold uppercase tracking-wider opacity-80" id="scoreLabel">Kết quả bài làm</div>
+          <div class="text-3xl sm:text-4xl font-extrabold mt-1" id="scoreValue">0 / 10 điểm</div>
+          <p class="text-sm sm:text-base mt-1 font-medium" id="scoreFeedback"></p>
+        </div>
+        <button id="resetTopBtn" type="button"
+          class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold text-sm shadow-sm cursor-pointer">
+          🔄 Làm lại đề này
+        </button>
+      </div>
+    </div>
+
+    <!-- Exam Content -->
+    <div id="examContainer" class="space-y-6"></div>
+
+    <!-- Bottom Action Bar -->
+    <div class="mt-8 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div class="text-sm text-slate-600">
+        <span id="progressText" class="font-bold text-sky-700">Đã trả lời: 0 câu</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="resetBtn" type="button"
+          class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm sm:text-base transition cursor-pointer">
+          🔄 Làm lại
+        </button>
+        <button id="submitBtn" type="button"
+          class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm sm:text-base shadow-md transition cursor-pointer">
+          ✅ Nộp bài & Chấm điểm
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ==========================================
+    // DATA: 5 ĐỀ THI CÔNG NGHỆ LỚP 3 HK1 (KNTT)
+    // ==========================================
+    const EXAMS = {
+      1: {
+        id: 1,
+        title: "ĐỀ SỐ 1",
+        subtitle: "Trắc nghiệm (6 điểm) & Tự luận (4 điểm) • Nguồn: DeThiCongNghe.com",
+        questions: [
+          {
+            id: "e1_q1",
+            num: 1,
+            type: "mcq",
+            points: 1,
+            section: "I. PHẦN TRẮC NGHIỆM (6 điểm)",
+            text: "Những sản phẩm công nghệ trong gia đình thường dùng để phục vụ các nhu cầu gì của con người?",
+            options: [
+              { key: "A", text: "Nhu cầu ăn, mặc." },
+              { key: "B", text: "Nhu cầu nghỉ ngơi, học tập và giải trí." },
+              { key: "C", text: "Nhu cầu ăn, giải trí, học tập." },
+              { key: "D", text: "Nhu cầu ăn, mặc, nghỉ ngơi, học tập và giải trí." }
+            ],
+            answer: "D",
+            explain: "Sản phẩm công nghệ trong gia đình phục vụ đa dạng các nhu cầu thiết yếu như ăn, mặc, nghỉ ngơi, học tập và giải trí."
+          },
+          {
+            id: "e1_q2",
+            num: 2,
+            type: "match",
+            points: 1,
+            text: "Nối tên các bộ phận chính của đèn học với chức năng của chúng cho phù hợp:",
+            leftItems: [
+              { id: "1", label: "1. Thân đèn" },
+              { id: "2", label: "2. Công tắc" },
+              { id: "3", label: "3. Bóng đèn" },
+              { id: "4", label: "4. Chụp đèn" },
+              { id: "5", label: "5. Đế đèn" },
+              { id: "6", label: "6. Dây nguồn" }
+            ],
+            rightItems: [
+              { id: "a", label: "a. Bật, tắt, điều chỉnh độ sáng của đèn" },
+              { id: "b", label: "b. Phát ra ánh sáng" },
+              { id: "c", label: "c. Giúp đèn đứng vững trên mặt bàn" },
+              { id: "d", label: "d. Bảo vệ bóng đèn, tập trung ánh sáng và chống chói mắt" },
+              { id: "e", label: "e. Nối đèn học với nguồn điện" },
+              { id: "g", label: "g. Giữ bóng đèn và chụp đèn, có thể điều chỉnh hướng chiếu sáng của đèn" }
+            ],
+            answer: { "1": "g", "2": "a", "3": "b", "4": "d", "5": "c", "6": "e" },
+            explain: "Đáp án đúng: 1-g, 2-a, 3-b, 4-d, 5-c, 6-e."
+          },
+          {
+            id: "e1_q3",
+            num: 3,
+            type: "tf",
+            points: 1,
+            text: "Chọn Đúng (Đ) hoặc Sai (S) cho mỗi ý sau khi sử dụng đèn học:",
+            items: [
+              { id: "a", text: "Đặt đèn trên bề mặt bàn bị ướt.", answer: "S" },
+              { id: "b", text: "Tắt đèn khi không sử dụng.", answer: "Đ" },
+              { id: "c", text: "Điều chỉnh độ cao, độ sáng và hướng chiếu sáng của đèn cho phù hợp.", answer: "Đ" },
+              { id: "d", text: "Đặt đèn đúng vị trí, bật đèn, điều chỉnh độ sáng và hướng chiếu sáng, tắt đèn khi không sử dụng.", answer: "Đ" }
+            ],
+            explain: "Không đặt đèn trên bề mặt ướt để tránh rò điện. Ba ý còn lại đều đúng."
+          },
+          {
+            id: "e1_q4",
+            num: 4,
+            type: "order",
+            points: 1,
+            text: "Chọn số thứ tự 1, 2, 3, 4 thích hợp theo trình tự các thao tác sử dụng quạt điện:",
+            items: [
+              { id: "a", text: "Bật quạt.", answer: "2" },
+              { id: "b", text: "Đặt quạt.", answer: "1" },
+              { id: "c", text: "Tắt quạt khi không sử dụng.", answer: "4" },
+              { id: "d", text: "Điều chỉnh tốc độ quạt và hướng gió.", answer: "3" }
+            ],
+            explain: "Trình tự đúng: 1. Đặt quạt → 2. Bật quạt → 3. Điều chỉnh tốc độ quạt và hướng gió → 4. Tắt quạt khi không sử dụng."
+          },
+          {
+            id: "e1_q5",
+            num: 5,
+            type: "mcq",
+            points: 1,
+            text: "Máy thu hình được dùng để:",
+            options: [
+              { key: "A", text: "Sản xuất các chương trình truyền hình." },
+              { key: "B", text: "Xem các chương trình truyền hình." },
+              { key: "C", text: "Thu tín hiệu truyền hình." },
+              { key: "D", text: "Phát tín hiệu âm thanh." }
+            ],
+            answer: "B",
+            explain: "Máy thu hình (ti-vi) dùng để xem các chương trình truyền hình."
+          },
+          {
+            id: "e1_q6",
+            num: 6,
+            type: "fill",
+            points: 1,
+            text: "Chọn từ gợi ý thích hợp để điền vào chỗ trống:",
+            wordBank: ["chắc chắn", "trái", "phải", "chiếu thẳng", "điều chỉnh"],
+            parts: [
+              "Đặt đèn học ở vị trí ",
+              { blankIndex: 0, answer: "chắc chắn" },
+              ", phía bên ",
+              { blankIndex: 1, answer: "trái" },
+              " người học. ",
+              { blankIndex: 2, answer: "điều chỉnh" },
+              " hướng chiếu sáng để ánh sáng không ",
+              { blankIndex: 3, answer: "chiếu thẳng" },
+              " vào mắt, gây chói mắt."
+            ],
+            explain: "Thứ tự điền lần lượt là: chắc chắn, trái, điều chỉnh, chiếu thẳng."
+          },
+          {
+            id: "e1_q7",
+            num: 7,
+            type: "checkbox",
+            points: 2,
+            section: "II. PHẦN TỰ LUẬN (4 điểm)",
+            text: "Đánh dấu chọn (✓) vào các cách phòng tránh tai nạn bỏng, ngạt khí ga trong gia đình (mỗi ý đúng 0,5 điểm):",
+            items: [
+              { id: "1", text: "Không nghịch bàn là đang nóng.", correct: true },
+              { id: "2", text: "Không chơi đùa trong bếp và chạm vào các vật nóng.", correct: true },
+              { id: "3", text: "Tự ý rút ổ cắm điện.", correct: false },
+              { id: "4", text: "Tự ý bật bếp ga, nghịch lửa.", correct: false },
+              { id: "5", text: "Báo với người lớn khi bị bỏng, ngửi thấy mùi ga hoặc phát hiện bếp ga chưa tắt.", correct: true },
+              { id: "6", text: "Nghịch, dùng que chọc vào ổ điện.", correct: false },
+              { id: "7", text: "Chạy nhảy gần nơi có dây điện bị đứt, hở, mất lớp nhựa cách điện bên ngoài.", correct: false },
+              { id: "8", text: "Không tự ý nấu nướng, sử dụng các đồ dùng công nghệ trong gia đình khi chưa có sự cho phép của người lớn.", correct: true }
+            ],
+            explain: "4 cách đúng là: Không nghịch bàn là đang nóng; Không chơi đùa trong bếp và chạm vào các vật nóng; Báo với người lớn khi bị bỏng/ngửi thấy mùi ga/bếp ga chưa tắt; Không tự ý nấu nướng, sử dụng đồ dùng công nghệ khi chưa được phép."
+          },
+          {
+            id: "e1_q8",
+            num: 8,
+            type: "essay",
+            points: 2,
+            text: "Câu hỏi viết tự luận:",
+            subPrompt: "a. Em hãy cho biết ngồi xem ti-vi như thế nào là đúng cách?\nb. Em hãy kể tên 2 chương trình truyền hình và cho biết tác dụng của các chương trình đó.",
+            sampleAnswer: "a. Cách ngồi xem ti-vi đúng:\n• Ngồi xem ở vị trí chính diện và ngang tầm mắt với ti-vi.\n• Ngồi cách ti-vi một khoảng theo hướng dẫn của nhà sản xuất.\n\nb. Ví dụ 2 chương trình truyền hình:\n• Chương trình Nhanh như chớp nhí – Tác dụng: Giải trí.\n• Chương trình Thời sự – Tác dụng: Cập nhật tin tức.",
+            scoreSteps: [0, 0.5, 1, 1.5, 2]
+          }
+        ]
+      },
+      2: {
+        id: 2,
+        title: "ĐỀ SỐ 2",
+        subtitle: "Trắc nghiệm (8 điểm) & Tự luận (2 điểm) • Nguồn: DeThiCongNghe.com",
+        questions: [
+          {
+            id: "e2_q1",
+            num: 1,
+            type: "mcq",
+            points: 1,
+            section: "I. PHẦN TRẮC NGHIỆM (8 điểm)",
+            text: "Nếu sử dụng sản phẩm công nghệ không đúng cách có thể xảy ra điều gì?",
+            options: [
+              { key: "A", text: "Gây tốn điện, làm các sản phẩm nhanh hỏng và không được bền." },
+              { key: "B", text: "Gây cháy nổ, chập điện và làm các sản phẩm sử dụng không hiệu quả." },
+              { key: "C", text: "Gây hại cho sản phẩm và ảnh hưởng đến sức khoẻ, tính mạng của con người." }
+            ],
+            answer: "C",
+            explain: "Sử dụng sản phẩm công nghệ không đúng cách vừa gây hại cho sản phẩm, vừa ảnh hưởng đến sức khoẻ và tính mạng con người."
+          },
+          {
+            id: "e2_q2",
+            num: 2,
+            type: "mcq",
+            points: 1,
+            text: "Hành động nào dưới đây là an toàn trong gia đình?",
+            options: [
+              { key: "A", text: "Khóa bình ga khi không sử dụng." },
+              { key: "B", text: "Để chung thuốc của động vật và con người." },
+              { key: "C", text: "Tay ướt cắm phích điện." }
+            ],
+            answer: "A",
+            explain: "Khóa bình ga khi không sử dụng giúp phòng tránh rò rỉ khí ga và cháy nổ."
+          },
+          {
+            id: "e2_q3",
+            num: 3,
+            type: "mcq",
+            points: 1,
+            text: "Khi sử dụng quạt điện, chúng ta cần thực hiện theo trình tự nào?",
+            options: [
+              { key: "A", text: "Bật, điều chỉnh hướng, đặt ở vị trí phù hợp, tắt khi không sử dụng." },
+              { key: "B", text: "Đặt ở vị trí phù hợp, bật, điều chỉnh hướng, tắt khi không sử dụng." },
+              { key: "C", text: "Điều chỉnh hướng, bật, đặt ở vị trí phù hợp, tắt khi không sử dụng." }
+            ],
+            answer: "B",
+            explain: "Trình tự đúng: Đặt ở vị trí phù hợp → Bật → Điều chỉnh hướng/tốc độ → Tắt khi không sử dụng."
+          },
+          {
+            id: "e2_q4",
+            num: 4,
+            type: "mcq",
+            points: 1,
+            text: "Đài phát thanh thường phát bao nhiêu kênh?",
+            options: [
+              { key: "A", text: "Nhiều kênh" },
+              { key: "B", text: "10 kênh" },
+              { key: "C", text: "1 kênh" }
+            ],
+            answer: "A",
+            explain: "Đài phát thanh phát nhiều kênh khác nhau (VOV1, VOV2, VOV3, đài địa phương...)."
+          },
+          {
+            id: "e2_q5",
+            num: 5,
+            type: "mcq",
+            points: 1,
+            text: "Nội dung của kênh truyền hình VTV3 là gì?",
+            options: [
+              { key: "A", text: "Thời sự" },
+              { key: "B", text: "Đối ngoại quốc gia" },
+              { key: "C", text: "Giải trí tổng hợp" }
+            ],
+            answer: "C",
+            explain: "VTV3 là kênh truyền hình về thể thao và giải trí tổng hợp."
+          },
+          {
+            id: "e2_q6",
+            num: 6,
+            type: "mcq",
+            points: 1,
+            text: "Khi có cháy nổ, ta cần gọi vào số điện thoại nào?",
+            options: [
+              { key: "A", text: "113" },
+              { key: "B", text: "114" },
+              { key: "C", text: "115" }
+            ],
+            answer: "B",
+            explain: "114 là số điện thoại cứu hỏa, cứu nạn cứu hộ (113: Công an, 115: Cấp cứu y tế)."
+          },
+          {
+            id: "e2_q7",
+            num: 7,
+            type: "mcq",
+            points: 1,
+            text: "Máy thu thanh còn gọi là gì?",
+            options: [
+              { key: "A", text: "Ti-vi." },
+              { key: "B", text: "Ka-ra-ô-ke." },
+              { key: "C", text: "Ra-đi-ô." }
+            ],
+            answer: "C",
+            explain: "Máy thu thanh còn gọi là ra-đi-ô (đài)."
+          },
+          {
+            id: "e2_q8",
+            num: 8,
+            type: "mcq",
+            points: 1,
+            text: "Khi xem truyền hình, em sẽ ngồi như thế nào?",
+            options: [
+              { key: "A", text: "Ngồi gần sát ti-vi để xem cho rõ." },
+              { key: "B", text: "Ngồi rất xa ti-vi để xem." },
+              { key: "C", text: "Ngồi vừa với khoảng cách và tầm mắt an toàn theo khuyến cáo." }
+            ],
+            answer: "C",
+            explain: "Ngồi đúng khoảng cách và ngang tầm mắt giúp bảo vệ thị lực."
+          },
+          {
+            id: "e2_q9",
+            num: 9,
+            type: "essay",
+            points: 1,
+            section: "II. PHẦN TỰ LUẬN (2 điểm)",
+            text: "Em hãy nêu 2 việc làm để bảo quản và giữ gìn tủ lạnh được bền đẹp.",
+            subPrompt: "Gợi ý: Nghĩ về cách đóng mở cửa tủ, thức ăn nóng hay nguội, nguồn điện...",
+            sampleAnswer: "• Không mở cửa tủ lạnh quá lâu (0,5 điểm).\n• Không đặt thực phẩm còn nóng vào tủ lạnh (0,5 điểm).\n• Sử dụng nguồn điện ổn định, thường xuyên lau chùi vệ sinh tủ.",
+            scoreSteps: [0, 0.5, 1]
+          },
+          {
+            id: "e2_q10",
+            num: 10,
+            type: "essay",
+            points: 1,
+            text: "Em hãy giới thiệu về một chương trình truyền hình mà em yêu thích.",
+            subPrompt: "Gợi ý: Tên chương trình là gì? Ở kênh nào? Nội dung chương trình đó là gì? Chương trình đó mang lại cho em điều gì?",
+            sampleAnswer: "Ví dụ: Em thích chương trình Thế giới động vật được phát ở kênh VTV3. Nội dung chương trình nói về thế giới của các loài vật. Qua chương trình em biết được rất nhiều thông tin bổ ích và lí thú về loài vật.",
+            scoreSteps: [0, 0.5, 1]
+          }
+        ]
+      },
+      3: {
+        id: 3,
+        title: "ĐỀ SỐ 3",
+        subtitle: "Trắc nghiệm (8 điểm) & Tự luận (2 điểm) • Nguồn: DeThi.edu.vn",
+        questions: [
+          {
+            id: "e3_q1",
+            num: 1,
+            type: "mcq",
+            points: 1,
+            section: "I. PHẦN TRẮC NGHIỆM (8 điểm)",
+            text: "Nội dung chương trình truyền hình thường là:",
+            options: [
+              { key: "A", text: "Tin tức, giải trí." },
+              { key: "B", text: "Chương trình giáo dục." },
+              { key: "C", text: "Cả 2 ý trên." }
+            ],
+            answer: "C",
+            explain: "Các chương trình truyền hình rất đa dạng, bao gồm cả tin tức, giải trí và giáo dục."
+          },
+          {
+            id: "e3_q2",
+            num: 2,
+            type: "mcq",
+            points: 1,
+            text: "Khi xem ti-vi, em cần ngồi như thế nào?",
+            options: [
+              { key: "A", text: "Ngồi gần sát ti-vi." },
+              { key: "B", text: "Ngồi rất xa ti-vi." },
+              { key: "C", text: "Ngồi chính diện với màn hình ti-vi, giữ khoảng cách an toàn theo khuyến cáo của nhà sản xuất." }
+            ],
+            answer: "C",
+            explain: "Ngồi chính diện và giữ khoảng cách an toàn theo khuyến cáo giúp bảo vệ mắt."
+          },
+          {
+            id: "e3_q3",
+            num: 3,
+            type: "mcq",
+            points: 1,
+            text: "Những sản phẩm công nghệ trong gia đình thường được dùng để phục vụ các nhu cầu của con người:",
+            options: [
+              { key: "A", text: "Nhu cầu ăn, mặc." },
+              { key: "B", text: "Nhu cầu nghỉ ngơi, học tập và giải trí." },
+              { key: "C", text: "Nhu cầu ăn, mặc, nghỉ ngơi, học tập và giải trí." }
+            ],
+            answer: "C",
+            explain: "Sản phẩm công nghệ phục vụ đầy đủ các nhu cầu ăn, mặc, nghỉ ngơi, học tập và giải trí."
+          },
+          {
+            id: "e3_q4",
+            num: 4,
+            type: "mcq",
+            points: 1,
+            text: "Công tắc đèn học có tác dụng:",
+            options: [
+              { key: "A", text: "Giữ cho đèn đứng vững." },
+              { key: "B", text: "Bật và tắt đèn." },
+              { key: "C", text: "Điều chỉnh hướng chiếu sáng của đèn." }
+            ],
+            answer: "B",
+            explain: "Công tắc đèn dùng để bật và tắt đèn (một số loại còn điều chỉnh độ sáng)."
+          },
+          {
+            id: "e3_q5",
+            num: 5,
+            type: "mcq",
+            points: 1,
+            text: "Nếu sử dụng sản phẩm công nghệ không đúng cách có thể xảy ra điều gì?",
+            options: [
+              { key: "A", text: "Gây hại cho sản phẩm." },
+              { key: "B", text: "Ảnh hưởng đến tính mạng con người." },
+              { key: "C", text: "Gây hại cho sản phẩm và ảnh hưởng đến sức khoẻ, tính mạng của con người." }
+            ],
+            answer: "C",
+            explain: "Dùng sai cách vừa làm hỏng sản phẩm, vừa gây nguy hiểm cho sức khỏe và tính mạng."
+          },
+          {
+            id: "e3_q6",
+            num: 6,
+            type: "mcq",
+            points: 1,
+            text: "Sử dụng quạt điện cần báo cho người lớn khi:",
+            options: [
+              { key: "A", text: "Quạt quay bình thường." },
+              { key: "B", text: "Quạt phát ra tiếng kêu khác thường hay bị rung lắc." },
+              { key: "C", text: "Quạt bật, tắt bình thường." }
+            ],
+            answer: "B",
+            explain: "Khi quạt có tiếng kêu lạ, rung lắc hoặc có mùi khét, cần ngắt điện và báo ngay cho người lớn."
+          },
+          {
+            id: "e3_q7",
+            num: 7,
+            type: "mcq",
+            points: 1,
+            text: "Máy thu thanh còn gọi là gì?",
+            options: [
+              { key: "A", text: "Ti-vi." },
+              { key: "B", text: "Karaoke." },
+              { key: "C", text: "Ra-đi-ô." }
+            ],
+            answer: "C",
+            explain: "Máy thu thanh còn được gọi là ra-đi-ô."
+          },
+          {
+            id: "e3_q8",
+            num: 8,
+            type: "mcq",
+            points: 1,
+            text: "Ý nghĩa của nhãn cảnh báo dưới đây là gì?",
+            mediaHtml: `<div class="my-3 flex justify-center">
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 inline-flex items-center justify-center">
+                <svg width="92" height="84" viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" aria-label="Biển cảnh báo có điện">
+                  <polygon points="50,6 94,82 6,82" fill="#facc15" stroke="#1e293b" stroke-width="6" stroke-linejoin="round"/>
+                  <polygon points="54,28 38,54 50,54 44,74 64,46 51,46" fill="#0f172a"/>
+                </svg>
+              </div>
+            </div>`,
+            options: [
+              { key: "A", text: "Cảnh báo có điện." },
+              { key: "B", text: "Cảnh báo vật sắc nhọn." },
+              { key: "C", text: "Cảnh báo khí gas." }
+            ],
+            answer: "A",
+            explain: "Tam giác vàng có tia sét là biểu tượng cảnh báo nguy hiểm về điện (cảnh báo có điện)."
+          },
+          {
+            id: "e3_q9",
+            num: 9,
+            type: "fill",
+            points: 1,
+            section: "II. PHẦN TỰ LUẬN (2 điểm)",
+            text: "Cho các từ: Máy thu thanh, Đài phát thanh. Em hãy điền từ thích hợp để hoàn thiện các câu dưới đây:",
+            wordBank: ["Máy thu thanh", "Đài phát thanh"],
+            parts: [
+              "a) ",
+              { blankIndex: 0, answer: "Đài phát thanh" },
+              " là nơi sản xuất các chương trình phát thanh và phát tín hiệu truyền thanh qua ăng-ten.\n\nb) ",
+              { blankIndex: 1, answer: "Máy thu thanh" },
+              " là thiết bị thu nhận các tín hiệu truyền thanh qua ăng-ten và phát ra loa."
+            ],
+            explain: "a) Đài phát thanh; b) Máy thu thanh."
+          },
+          {
+            id: "e3_q10",
+            num: 10,
+            type: "essay",
+            points: 1,
+            text: "Khi có tình huống không an toàn xảy ra, em cần làm gì?",
+            subPrompt: "Gợi ý: Em cần báo cho ai hoặc gọi số điện thoại nào?",
+            sampleAnswer: "Khi có tình huống không an toàn xảy ra, em cần bình tĩnh, tránh xa nơi nguy hiểm, báo ngay cho người lớn biết hoặc gọi điện đến các số điện thoại khẩn cấp (113, 114, 115).",
+            scoreSteps: [0, 0.5, 1]
+          }
+        ]
+      },
+      4: {
+        id: 4,
+        title: "ĐỀ SỐ 4",
+        subtitle: "Trắc nghiệm (7 điểm) & Tự luận (3 điểm) • Nguồn: DeThi.edu.vn",
+        questions: [
+          {
+            id: "e4_q1",
+            num: 1,
+            type: "mcq",
+            points: 1,
+            section: "I. PHẦN TRẮC NGHIỆM (7 điểm)",
+            text: "Những sản phẩm công nghệ trong gia đình thường dùng để phục vụ các nhu cầu gì của con người?",
+            options: [
+              { key: "A", text: "Nhu cầu ăn, mặc, nghỉ ngơi, học tập và giải trí." },
+              { key: "B", text: "Nhu cầu nghỉ ngơi, học tập và giải trí." },
+              { key: "C", text: "Nhu cầu ăn, mặc." },
+              { key: "D", text: "Nhu cầu đi chơi." }
+            ],
+            answer: "A",
+            explain: "Sản phẩm công nghệ trong gia đình phục vụ các nhu cầu ăn, mặc, nghỉ ngơi, học tập và giải trí."
+          },
+          {
+            id: "e4_q2",
+            num: 2,
+            type: "mcq",
+            points: 1,
+            text: "Khi sử dụng đèn học, cần:",
+            options: [
+              { key: "A", text: "Đặt đèn ở vị trí phù hợp, bật đèn." },
+              { key: "B", text: "Điều chỉnh độ cao, độ sáng và hướng chiếu sáng của đèn cho phù hợp." },
+              { key: "C", text: "Tắt đèn khi không sử dụng." },
+              { key: "D", text: "Tất cả các đáp án trên." }
+            ],
+            answer: "D",
+            explain: "Cả A, B, C đều là các bước đúng khi sử dụng đèn học."
+          },
+          {
+            id: "e4_q3",
+            num: 3,
+            type: "mcq",
+            points: 1,
+            text: "Khi xem truyền hình, em sẽ ngồi như thế nào?",
+            options: [
+              { key: "A", text: "Ngồi gần sát ti-vi." },
+              { key: "B", text: "Ngồi rất xa ti-vi." },
+              { key: "C", text: "Ngồi xem vừa với khoảng cách theo khuyến cáo của nhà sản xuất." },
+              { key: "D", text: "Ngồi lệch sang một bên màn hình." }
+            ],
+            answer: "C",
+            explain: "Cần ngồi chính diện, vừa tầm mắt và đúng khoảng cách khuyến cáo của nhà sản xuất."
+          },
+          {
+            id: "e4_q4",
+            num: 4,
+            type: "mcq",
+            points: 1,
+            text: "Không nên sử dụng điện thoại trong trường hợp nào?",
+            options: [
+              { key: "A", text: "Đủ ánh sáng." },
+              { key: "B", text: "Ban ngày." },
+              { key: "C", text: "Thiếu ánh sáng quá lâu." },
+              { key: "D", text: "Trời mát." }
+            ],
+            answer: "C",
+            explain: "Sử dụng điện thoại trong điều kiện thiếu ánh sáng quá lâu sẽ gây hại cho mắt."
+          },
+          {
+            id: "e4_q5",
+            num: 5,
+            type: "mcq",
+            points: 1,
+            text: "Máy thu thanh còn gọi là gì?",
+            options: [
+              { key: "A", text: "Ti-vi." },
+              { key: "B", text: "Đài." },
+              { key: "C", text: "Ra-đi-ô." },
+              { key: "D", text: "B hoặc C." }
+            ],
+            answer: "D",
+            explain: "Máy thu thanh còn gọi là đài hoặc ra-đi-ô."
+          },
+          {
+            id: "e4_q6",
+            num: 6,
+            type: "mcq",
+            points: 1,
+            text: "Quạt điện có tác dụng:",
+            options: [
+              { key: "A", text: "Tạo ra gió." },
+              { key: "B", text: "Tạo ra gió, giúp làm mát." },
+              { key: "C", text: "Giúp làm mát." },
+              { key: "D", text: "Để trang trí." }
+            ],
+            answer: "B",
+            explain: "Quạt điện tạo ra gió giúp làm mát cho con người."
+          },
+          {
+            id: "e4_q7",
+            num: 7,
+            type: "mcq",
+            points: 1,
+            text: "Nếu sử dụng sản phẩm công nghệ không đúng cách có thể xảy ra điều gì?",
+            options: [
+              { key: "A", text: "Gây nguy hiểm cho con người." },
+              { key: "B", text: "Gây hại cho sản phẩm và ảnh hưởng đến sức khoẻ, tính mạng của con người." },
+              { key: "C", text: "Gây tử vong." },
+              { key: "D", text: "Gây mệt mỏi." }
+            ],
+            answer: "B",
+            explain: "Sử dụng sai cách gây hại cho cả sản phẩm và sức khỏe, tính mạng con người."
+          },
+          {
+            id: "e4_q8",
+            num: 8,
+            type: "order",
+            points: 1,
+            section: "II. PHẦN TỰ LUẬN (3 điểm)",
+            text: "Đánh số thứ tự 1, 2, 3, 4 cho các bước sử dụng ti-vi đúng cách:",
+            items: [
+              { id: "a", text: "Điều chỉnh âm lượng.", answer: "2" },
+              { id: "b", text: "Bật ti-vi.", answer: "1" },
+              { id: "c", text: "Tắt ti-vi khi không sử dụng.", answer: "4" },
+              { id: "d", text: "Điều chỉnh kênh.", answer: "3" }
+            ],
+            explain: "Trình tự đúng: 1. Bật ti-vi → 2. Điều chỉnh âm lượng → 3. Điều chỉnh kênh → 4. Tắt ti-vi khi không sử dụng."
+          },
+          {
+            id: "e4_q9",
+            num: 9,
+            type: "match",
+            points: 1,
+            text: "Nối các tình huống mất an toàn với cách xử lí phù hợp nhất:",
+            leftItems: [
+              { id: "1", label: "1. Bỏng" },
+              { id: "2", label: "2. Cháy / khói" },
+              { id: "3", label: "3. Điện giật" },
+              { id: "4", label: "4. Cắt / đâm chảy máu" }
+            ],
+            rightItems: [
+              { id: "a", label: "a. Rửa vết bỏng bằng nước nguội sạch." },
+              { id: "b", label: "b. Lấy khăn che miệng mũi, cúi khom người thoát ra ngoài và gọi 114." },
+              { id: "c", label: "c. Ngắt các nguồn điện và gọi người lớn / cấp cứu 115." },
+              { id: "d", label: "d. Lấy bông, băng, gạc để băng bó vết chảy máu." }
+            ],
+            answer: { "1": "a", "2": "b", "3": "c", "4": "d" },
+            explain: "Đáp án: 1-a (Bỏng → rửa nước nguội sạch), 2-b (Cháy/khói → che mũi thoát hiểm & gọi 114), 3-c (Điện giật → ngắt nguồn điện & gọi 115), 4-d (Cắt/đâm → băng bó vết chảy máu)."
+          },
+          {
+            id: "e4_q10",
+            num: 10,
+            type: "essay",
+            points: 1,
+            text: "Khi có tình huống không an toàn xảy ra, em cần làm gì?",
+            subPrompt: "Gợi ý: Em cần báo cho ai hoặc gọi số điện thoại nào?",
+            sampleAnswer: "Khi có tình huống không an toàn xảy ra, em cần báo cho người lớn biết hoặc gọi điện đến các số điện thoại khẩn cấp (113, 114, 115).",
+            scoreSteps: [0, 0.5, 1]
+          }
+        ]
+      },
+      5: {
+        id: 5,
+        title: "ĐỀ SỐ 5",
+        subtitle: "10 Câu Trắc Nghiệm Tổng Hợp (Chấm 100% Tự Động) • Nguồn: VietJack",
+        questions: [
+          {
+            id: "e5_q1",
+            num: 1,
+            type: "mcq",
+            points: 1,
+            section: "TRẮC NGHIỆM TỔNG HỢP (10 điểm)",
+            text: "Đâu là đối tượng tự nhiên?",
+            options: [
+              { key: "A", text: "Cây xanh." },
+              { key: "B", text: "Đèn học." },
+              { key: "C", text: "Quạt trần." },
+              { key: "D", text: "Ti-vi." }
+            ],
+            answer: "A",
+            explain: "Cây xanh là đối tượng tự nhiên; đèn học, quạt trần, ti-vi là sản phẩm công nghệ do con người tạo ra."
+          },
+          {
+            id: "e5_q2",
+            num: 2,
+            type: "mcq",
+            points: 1,
+            text: "Đâu là sản phẩm công nghệ?",
+            options: [
+              { key: "A", text: "Tảng đá." },
+              { key: "B", text: "Mặt trời." },
+              { key: "C", text: "Nước." },
+              { key: "D", text: "Xe máy." }
+            ],
+            answer: "D",
+            explain: "Xe máy do con người chế tạo nên là sản phẩm công nghệ."
+          },
+          {
+            id: "e5_q3",
+            num: 3,
+            type: "mcq",
+            points: 1,
+            text: "Bộ phận nào của đèn học thực hiện nhiệm vụ bật và tắt đèn?",
+            options: [
+              { key: "A", text: "Chụp đèn." },
+              { key: "B", text: "Công tắc." },
+              { key: "C", text: "Dây nguồn." },
+              { key: "D", text: "Bóng đèn." }
+            ],
+            answer: "B",
+            explain: "Công tắc dùng để bật và tắt đèn."
+          },
+          {
+            id: "e5_q4",
+            num: 4,
+            type: "mcq",
+            points: 1,
+            text: "Bộ phận nào của đèn học thực hiện nhiệm vụ phát ra ánh sáng?",
+            options: [
+              { key: "A", text: "Chụp đèn." },
+              { key: "B", text: "Công tắc." },
+              { key: "C", text: "Dây nguồn." },
+              { key: "D", text: "Bóng đèn." }
+            ],
+            answer: "D",
+            explain: "Bóng đèn là bộ phận phát ra ánh sáng."
+          },
+          {
+            id: "e5_q5",
+            num: 5,
+            type: "mcq",
+            points: 1,
+            text: "Để tiết kiệm điện và bảo vệ đèn, em nên thực hiện việc \"Tắt đèn\" vào lúc nào là hợp lí nhất?",
+            options: [
+              { key: "A", text: "Khi đang đọc sách vào buổi tối." },
+              { key: "B", text: "Khi đang viết bài." },
+              { key: "C", text: "Khi bắt đầu học bài." },
+              { key: "D", text: "Khi không sử dụng." }
+            ],
+            answer: "D",
+            explain: "Tắt đèn khi không sử dụng giúp tiết kiệm điện và tăng tuổi thọ bóng đèn."
+          },
+          {
+            id: "e5_q6",
+            num: 6,
+            type: "mcq",
+            points: 1,
+            text: "Khi sử dụng quạt điện, việc \"Điều chỉnh hướng gió\" nên thực hiện vào lúc nào là hợp lí nhất?",
+            options: [
+              { key: "A", text: "Trước khi bật quạt." },
+              { key: "B", text: "Sau khi tắt quạt." },
+              { key: "C", text: "Sau khi đã bật quạt." },
+              { key: "D", text: "Trước khi bật quạt hoặc sau khi tắt quạt." }
+            ],
+            answer: "C",
+            explain: "Theo quy trình sử dụng quạt điện: Đặt quạt → Bật quạt → Điều chỉnh tốc độ và hướng gió → Tắt quạt."
+          },
+          {
+            id: "e5_q7",
+            num: 7,
+            type: "mcq",
+            points: 1,
+            text: "Có mấy bước sử dụng máy thu thanh?",
+            options: [
+              { key: "A", text: "1." },
+              { key: "B", text: "2." },
+              { key: "C", text: "3." },
+              { key: "D", text: "4." }
+            ],
+            answer: "D",
+            explain: "Sử dụng máy thu thanh gồm 4 bước: (1) Bật công tắc nguồn, (2) Điều chỉnh âm lượng, (3) Chọn kênh phát thanh, (4) Tắt nguồn khi không sử dụng."
+          },
+          {
+            id: "e5_q8",
+            num: 8,
+            type: "mcq",
+            points: 1,
+            text: "Bước 3 của quá trình sử dụng máy thu thanh là gì?",
+            options: [
+              { key: "A", text: "Bật công tắc nguồn." },
+              { key: "B", text: "Điều chỉnh âm lượng." },
+              { key: "C", text: "Chọn kênh phát thanh." },
+              { key: "D", text: "Tắt nguồn khi không sử dụng." }
+            ],
+            answer: "C",
+            explain: "Bước 3 là chọn kênh phát thanh phù hợp."
+          },
+          {
+            id: "e5_q9",
+            num: 9,
+            type: "mcq",
+            points: 1,
+            text: "Theo em, chương trình phát thanh phù hợp với lứa tuổi học sinh tiểu học là gì?",
+            options: [
+              { key: "A", text: "Quốc hội với cử tri." },
+              { key: "B", text: "Ca nhạc thiếu nhi." },
+              { key: "C", text: "Thanh niên." },
+              { key: "D", text: "Nhạc top – Báo giờ." }
+            ],
+            answer: "B",
+            explain: "Ca nhạc thiếu nhi là chương trình phù hợp với lứa tuổi học sinh tiểu học."
+          },
+          {
+            id: "e5_q10",
+            num: 10,
+            type: "mcq",
+            points: 1,
+            text: "Em có biết trụ sở của Đài Tiếng nói Việt Nam nằm ở thành phố nào của nước ta không?",
+            options: [
+              { key: "A", text: "Hải Dương." },
+              { key: "B", text: "Hưng Yên." },
+              { key: "C", text: "Hà Nội." },
+              { key: "D", text: "Thành phố Hồ Chí Minh." }
+            ],
+            answer: "C",
+            explain: "Trụ sở chính của Đài Tiếng nói Việt Nam (VOV) đặt tại Thủ đô Hà Nội."
+          }
+        ]
+      }
+    };
+
+    const EXAM_IDS = Object.keys(EXAMS).map(Number);
+
+    // ==========================================
+    // STATE
+    // ==========================================
+    let currentExamId = 1;
+    let isLargeText = false;
+    const state = {};
+    let savedBest = {};
+
+    EXAM_IDS.forEach(id => {
+      state[id] = { answers: {}, submitted: false, essayScores: {} };
+      savedBest[id] = null;
+    });
+
+    try {
+      const raw = localStorage.getItem("congnghe3_hk1_scores");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        EXAM_IDS.forEach(id => {
+          if (parsed[id] !== undefined) savedBest[id] = parsed[id];
+        });
+      }
+    } catch (e) {}
+
+    function saveBest(examId, score) {
+      if (savedBest[examId] === null || score > savedBest[examId]) {
+        savedBest[examId] = score;
+        try {
+          localStorage.setItem("congnghe3_hk1_scores", JSON.stringify(savedBest));
+        } catch (e) {}
+      }
+      renderTabs();
+    }
+
+    function renderTabs() {
+      const container = document.getElementById("examTabsContainer");
+      container.innerHTML = "";
+      let totalStars = 0;
+
+      EXAM_IDS.forEach(id => {
+        const s = savedBest[id];
+        if (s !== null && s !== undefined) totalStars += Math.round(s);
+
+        const active = id === currentExamId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = active
+          ? "shrink-0 px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5 bg-sky-600 text-white shadow-sm"
+          : "shrink-0 px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200";
+
+        const badgeText = (s !== null && s !== undefined) ? `${s.toFixed(1)}đ` : "Chưa làm";
+        const badgeCls = active ? "bg-white/20 text-white" : "bg-slate-200 text-slate-600";
+        btn.innerHTML = `<span>📝 Đề ${id}</span><span class="text-xs px-2 py-0.5 rounded-full ${badgeCls}">${badgeText}</span>`;
+        btn.addEventListener("click", () => switchTab(id));
+        container.appendChild(btn);
+      });
+
+      document.getElementById("totalStarsDisplay").textContent = `${totalStars} sao`;
+    }
+
+    // ==========================================
+    // RENDERING
+    // ==========================================
+    function renderExam() {
+      const exam = EXAMS[currentExamId];
+      const st = state[currentExamId];
+      const container = document.getElementById("examContainer");
+      container.innerHTML = "";
+
+      const titleCard = document.createElement("div");
+      titleCard.className = "bg-white rounded-2xl p-5 border border-sky-200 shadow-sm flex flex-wrap items-center justify-between gap-2";
+      titleCard.innerHTML = `
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-sky-900">${exam.title}</h2>
+          <p class="text-sm text-slate-500 mt-0.5">${exam.subtitle}</p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">Tổng: 10 điểm</span>
+      `;
+      container.appendChild(titleCard);
+
+      exam.questions.forEach(q => {
+        if (q.section) {
+          const sec = document.createElement("div");
+          sec.className = "pt-2 pb-1 text-base sm:text-lg font-extrabold text-sky-800 uppercase tracking-wide";
+          sec.textContent = q.section;
+          container.appendChild(sec);
+        }
+
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm";
+        card.id = `card_${q.id}`;
+
+        const header = document.createElement("div");
+        header.className = "flex items-start justify-between gap-3 mb-4";
+        header.innerHTML = `
+          <div class="q-title font-bold text-slate-900 text-base sm:text-lg leading-snug">
+            <span class="inline-block px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800 text-sm font-extrabold mr-1.5">Câu ${q.num}</span>
+            ${q.text}
+          </div>
+          <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">${q.points} điểm</span>
+        `;
+        card.appendChild(header);
+
+        if (q.mediaHtml) {
+          const mediaDiv = document.createElement("div");
+          mediaDiv.innerHTML = q.mediaHtml;
+          card.appendChild(mediaDiv);
+        }
+
+        const body = document.createElement("div");
+        if (q.type === "mcq") renderMCQ(body, q, st);
+        else if (q.type === "match") renderMatch(body, q, st);
+        else if (q.type === "tf") renderTF(body, q, st);
+        else if (q.type === "order") renderOrder(body, q, st);
+        else if (q.type === "fill") renderFill(body, q, st);
+        else if (q.type === "checkbox") renderCheckbox(body, q, st);
+        else if (q.type === "essay") renderEssay(body, q, st);
+
+        card.appendChild(body);
+
+        if (st.submitted && q.type !== "essay") {
+          const res = evaluateQuestion(q, st);
+          const fb = document.createElement("div");
+          fb.className = `mt-4 p-3.5 rounded-xl text-sm font-medium border ${
+            res.full
+              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+              : res.earned > 0
+              ? "bg-amber-50 border-amber-200 text-amber-900"
+              : "bg-rose-50 border-rose-200 text-rose-900"
+          }`;
+          fb.innerHTML = `
+            <div class="font-bold mb-0.5">${res.full ? "✅ Chính xác!" : res.earned > 0 ? `⚠️ Đúng một phần (+${res.earned}đ)` : "❌ Chưa đúng"} (${res.earned}/${q.points} điểm)</div>
+            <div>${q.explain}</div>
+          `;
+          card.appendChild(fb);
+        }
+
+        container.appendChild(card);
+      });
+
+      updateProgress();
+      updateScoreBanner();
+    }
+
+    function renderMCQ(body, q, st) {
+      const list = document.createElement("div");
+      list.className = "space-y-2.5";
+      const chosen = st.answers[q.id];
+
+      q.options.forEach(opt => {
+        const isSelected = chosen === opt.key;
+        let cls = "option-card w-full text-left p-3.5 rounded-xl border-2 flex items-start gap-3 cursor-pointer ";
+        if (st.submitted) {
+          cls += "locked ";
+          if (opt.key === q.answer) {
+            cls += "border-emerald-500 bg-emerald-50 text-emerald-950";
+          } else if (isSelected && opt.key !== q.answer) {
+            cls += "border-rose-400 bg-rose-50 text-rose-950";
+          } else {
+            cls += "border-slate-200 bg-slate-50/50 text-slate-500";
+          }
+        } else {
+          cls += isSelected
+            ? "border-sky-500 bg-sky-50 text-sky-950 shadow-sm"
+            : "border-slate-200 bg-white text-slate-800";
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = cls;
+        btn.disabled = st.submitted;
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center font-extrabold text-sm ${
+            isSelected ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-700"
+          }">${opt.key}</span>
+          <span class="opt-text font-medium pt-0.5">${opt.text}</span>
+        `;
+        btn.addEventListener("click", () => {
+          if (st.submitted) return;
+          st.answers[q.id] = opt.key;
+          renderExam();
+        });
+        list.appendChild(btn);
+      });
+      body.appendChild(list);
+    }
+
+    function renderMatch(body, q, st) {
+      const current = st.answers[q.id] || {};
+      const wrapper = document.createElement("div");
+      wrapper.className = "space-y-3";
+
+      q.leftItems.forEach(left => {
+        const row = document.createElement("div");
+        const val = current[left.id] || "";
+        const isCorrect = st.submitted && val === q.answer[left.id];
+        const isWrong = st.submitted && val !== q.answer[left.id];
+
+        row.className = `p-3 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+          isCorrect ? "border-emerald-400 bg-emerald-50" :
+          isWrong ? "border-rose-300 bg-rose-50" : "border-slate-200 bg-slate-50/60"
+        }`;
+
+        const label = document.createElement("div");
+        label.className = "opt-text font-bold text-slate-800 sm:w-1/3";
+        label.textContent = left.label;
+
+        const sel = document.createElement("select");
+        sel.disabled = st.submitted;
+        sel.className = "sm:w-2/3 p-2.5 rounded-xl border border-slate-300 bg-white text-sm sm:text-base font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400";
+        sel.innerHTML = `<option value="">-- Chọn đáp án phù hợp --</option>` +
+          q.rightItems.map(r => `<option value="${r.id}" ${val === r.id ? "selected" : ""}>${r.label}</option>`).join("");
+
+        sel.addEventListener("change", (e) => {
+          if (!st.answers[q.id]) st.answers[q.id] = {};
+          st.answers[q.id][left.id] = e.target.value;
+          updateProgress();
+        });
+
+        row.appendChild(label);
+        row.appendChild(sel);
+        wrapper.appendChild(row);
+      });
+      body.appendChild(wrapper);
+    }
+
+    function renderTF(body, q, st) {
+      const current = st.answers[q.id] || {};
+      const wrapper = document.createElement("div");
+      wrapper.className = "space-y-2.5";
+
+      q.items.forEach(item => {
+        const val = current[item.id] || "";
+        const isCorrect = st.submitted && val === item.answer;
+        const isWrong = st.submitted && val !== item.answer;
+
+        const row = document.createElement("div");
+        row.className = `p-3.5 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          isCorrect ? "border-emerald-400 bg-emerald-50" :
+          isWrong ? "border-rose-300 bg-rose-50" : "border-slate-200 bg-white"
+        }`;
+
+        const textDiv = document.createElement("div");
+        textDiv.className = "opt-text font-medium text-slate-800";
+        textDiv.textContent = item.text;
+
+        const btnGroup = document.createElement("div");
+        btnGroup.className = "flex gap-2 shrink-0";
+        ["Đ", "S"].forEach(choice => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.disabled = st.submitted;
+          const active = val === choice;
+          btn.className = `px-4 py-2 rounded-xl font-extrabold text-sm border-2 transition cursor-pointer ${
+            active
+              ? (choice === "Đ" ? "bg-sky-600 border-sky-600 text-white" : "bg-amber-500 border-amber-500 text-white")
+              : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+          }`;
+          btn.textContent = choice === "Đ" ? "Đúng (Đ)" : "Sai (S)";
+          btn.addEventListener("click", () => {
+            if (!st.answers[q.id]) st.answers[q.id] = {};
+            st.answers[q.id][item.id] = choice;
+            renderExam();
+          });
+          btnGroup.appendChild(btn);
+        });
+
+        row.appendChild(textDiv);
+        row.appendChild(btnGroup);
+        wrapper.appendChild(row);
+      });
+      body.appendChild(wrapper);
+    }
+
+    function renderOrder(body, q, st) {
+      const current = st.answers[q.id] || {};
+      const wrapper = document.createElement("div");
+      wrapper.className = "space-y-2.5";
+
+      q.items.forEach(item => {
+        const val = current[item.id] || "";
+        const isCorrect = st.submitted && val === item.answer;
+        const isWrong = st.submitted && val !== item.answer;
+
+        const row = document.createElement("div");
+        row.className = `p-3.5 rounded-xl border-2 flex items-center justify-between gap-3 ${
+          isCorrect ? "border-emerald-400 bg-emerald-50" :
+          isWrong ? "border-rose-300 bg-rose-50" : "border-slate-200 bg-white"
+        }`;
+
+        const textDiv = document.createElement("div");
+        textDiv.className = "opt-text font-medium text-slate-800";
+        textDiv.textContent = item.text;
+
+        const btnGroup = document.createElement("div");
+        btnGroup.className = "flex gap-1.5 shrink-0";
+        ["1", "2", "3", "4"].forEach(num => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.disabled = st.submitted;
+          const active = val === num;
+          btn.className = `w-10 h-10 rounded-xl font-extrabold text-base border-2 transition cursor-pointer ${
+            active
+              ? "bg-sky-600 border-sky-600 text-white"
+              : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+          }`;
+          btn.textContent = num;
+          btn.addEventListener("click", () => {
+            if (!st.answers[q.id]) st.answers[q.id] = {};
+            st.answers[q.id][item.id] = num;
+            renderExam();
+          });
+          btnGroup.appendChild(btn);
+        });
+
+        row.appendChild(textDiv);
+        row.appendChild(btnGroup);
+        wrapper.appendChild(row);
+      });
+      body.appendChild(wrapper);
+    }
+
+    function renderFill(body, q, st) {
+      const current = st.answers[q.id] || {};
+      const bank = document.createElement("div");
+      bank.className = "mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center gap-2";
+      bank.innerHTML = `<span class="text-xs font-extrabold uppercase text-amber-800 mr-1">Từ gợi ý:</span>` +
+        q.wordBank.map(w => `<span class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 text-sm font-bold">${w}</span>`).join("");
+      body.appendChild(bank);
+
+      const p = document.createElement("div");
+      p.className = "opt-text leading-loose text-slate-800 font-medium bg-slate-50 p-4 rounded-xl border border-slate-200 whitespace-pre-line";
+
+      q.parts.forEach(part => {
+        if (typeof part === "string") {
+          p.appendChild(document.createTextNode(part));
+        } else {
+          const val = current[part.blankIndex] || "";
+          const isCorrect = st.submitted && val === part.answer;
+          const isWrong = st.submitted && val !== part.answer;
+
+          const sel = document.createElement("select");
+          sel.disabled = st.submitted;
+          sel.className = `mx-1 px-2.5 py-1 rounded-lg border-2 font-bold text-sm sm:text-base focus:outline-none ${
+            isCorrect ? "border-emerald-500 bg-emerald-50 text-emerald-900" :
+            isWrong ? "border-rose-400 bg-rose-50 text-rose-900" :
+            "border-sky-300 bg-white text-sky-900"
+          }`;
+          sel.innerHTML = `<option value="">(chọn từ)</option>` +
+            q.wordBank.map(w => `<option value="${w}" ${val === w ? "selected" : ""}>${w}</option>`).join("");
+          sel.addEventListener("change", (e) => {
+            if (!st.answers[q.id]) st.answers[q.id] = {};
+            st.answers[q.id][part.blankIndex] = e.target.value;
+            updateProgress();
+          });
+          p.appendChild(sel);
+        }
+      });
+      body.appendChild(p);
+    }
+
+    function renderCheckbox(body, q, st) {
+      const current = st.answers[q.id] || {};
+      const list = document.createElement("div");
+      list.className = "space-y-2";
+
+      q.items.forEach(item => {
+        const checked = !!current[item.id];
+        let cls = "w-full text-left p-3.5 rounded-xl border-2 flex items-start gap-3 transition cursor-pointer ";
+        if (st.submitted) {
+          if (item.correct && checked) cls += "border-emerald-500 bg-emerald-50 text-emerald-950";
+          else if (item.correct && !checked) cls += "border-amber-400 bg-amber-50 text-amber-950";
+          else if (!item.correct && checked) cls += "border-rose-400 bg-rose-50 text-rose-950";
+          else cls += "border-slate-200 bg-slate-50/50 text-slate-500";
+        } else {
+          cls += checked ? "border-sky-500 bg-sky-50 text-sky-950" : "border-slate-200 bg-white text-slate-800 hover:border-sky-300";
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = st.submitted;
+        btn.className = cls;
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-md shrink-0 flex items-center justify-center border-2 font-extrabold text-sm mt-0.5 ${
+            checked ? "bg-sky-600 border-sky-600 text-white" : "border-slate-300 bg-white text-transparent"
+          }">✓</span>
+          <span class="opt-text font-medium">${item.text}</span>
+        `;
+        btn.addEventListener("click", () => {
+          if (!st.answers[q.id]) st.answers[q.id] = {};
+          st.answers[q.id][item.id] = !checked;
+          renderExam();
+        });
+        list.appendChild(btn);
+      });
+      body.appendChild(list);
+    }
+
+    function renderEssay(body, q, st) {
+      const wrap = document.createElement("div");
+      wrap.className = "space-y-3";
+
+      if (q.subPrompt) {
+        const sp = document.createElement("div");
+        sp.className = "text-sm sm:text-base text-slate-600 whitespace-pre-line bg-slate-50 p-3.5 rounded-xl border border-slate-200 font-medium";
+        sp.textContent = q.subPrompt;
+        wrap.appendChild(sp);
+      }
+
+      const ta = document.createElement("textarea");
+      ta.rows = 4;
+      ta.placeholder = "Con gõ câu trả lời vào đây (hoặc trả lời miệng cho ba/mẹ nghe rồi xem gợi ý đáp án bên dưới)...";
+      ta.className = "w-full p-3.5 rounded-xl border-2 border-slate-200 focus:border-sky-400 focus:outline-none text-sm sm:text-base text-slate-800";
+      ta.value = st.answers[q.id] || "";
+      ta.addEventListener("input", (e) => {
+        st.answers[q.id] = e.target.value;
+        updateProgress();
+      });
+      wrap.appendChild(ta);
+
+      if (st.submitted) {
+        const box = document.createElement("div");
+        box.className = "p-4 rounded-xl bg-sky-50 border border-sky-200 space-y-3";
+        box.innerHTML = `
+          <div class="font-bold text-sky-900 text-sm">💡 Đáp án gợi ý (Ba/mẹ hoặc con tự chấm điểm phần này):</div>
+          <div class="text-sm sm:text-base text-slate-800 whitespace-pre-line font-medium">${q.sampleAnswer}</div>
+        `;
+        const scoreRow = document.createElement("div");
+        scoreRow.className = "flex flex-wrap items-center gap-2 pt-2 border-t border-sky-200/70";
+        scoreRow.innerHTML = `<span class="text-xs font-bold text-sky-800 mr-1">Chấm điểm câu ${q.num}:</span>`;
+        const currentEssayScore = st.essayScores[q.id] ?? 0;
+
+        q.scoreSteps.forEach(sc => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border transition cursor-pointer ${
+            currentEssayScore === sc
+              ? "bg-emerald-600 border-emerald-600 text-white"
+              : "bg-white border-sky-300 text-sky-900 hover:bg-sky-100"
+          }`;
+          b.textContent = `${sc} đ`;
+          b.addEventListener("click", () => {
+            st.essayScores[q.id] = sc;
+            const total = computeTotalScore(currentExamId);
+            saveBest(currentExamId, total);
+            renderExam();
+          });
+          scoreRow.appendChild(b);
+        });
+        box.appendChild(scoreRow);
+        wrap.appendChild(box);
+      }
+
+      body.appendChild(wrap);
+    }
+
+    // ==========================================
+    // SCORING
+    // ==========================================
+    function evaluateQuestion(q, st) {
+      const ans = st.answers[q.id];
+      if (q.type === "mcq") {
+        const ok = ans === q.answer;
+        return { earned: ok ? q.points : 0, full: ok };
+      }
+      if (q.type === "match") {
+        const cur = ans || {};
+        const keys = Object.keys(q.answer);
+        let hits = 0;
+        keys.forEach(k => { if (cur[k] === q.answer[k]) hits++; });
+        const earned = Number(((hits / keys.length) * q.points).toFixed(2));
+        return { earned, full: hits === keys.length };
+      }
+      if (q.type === "tf" || q.type === "order") {
+        const cur = ans || {};
+        let hits = 0;
+        q.items.forEach(it => { if (cur[it.id] === it.answer) hits++; });
+        const earned = Number(((hits / q.items.length) * q.points).toFixed(2));
+        return { earned, full: hits === q.items.length };
+      }
+      if (q.type === "fill") {
+        const cur = ans || {};
+        const blanks = q.parts.filter(p => typeof p === "object");
+        let hits = 0;
+        blanks.forEach(b => { if (cur[b.blankIndex] === b.answer) hits++; });
+        const earned = Number(((hits / blanks.length) * q.points).toFixed(2));
+        return { earned, full: hits === blanks.length };
+      }
+      if (q.type === "checkbox") {
+        const cur = ans || {};
+        let score = 0;
+        q.items.forEach(it => {
+          const checked = !!cur[it.id];
+          if (it.correct && checked) score += 0.5;
+          if (!it.correct && checked) score -= 0.5;
+        });
+        score = Math.max(0, Math.min(q.points, score));
+        return { earned: score, full: score === q.points };
+      }
+      if (q.type === "essay") {
+        const sc = st.essayScores[q.id] ?? 0;
+        return { earned: sc, full: sc === q.points };
+      }
+      return { earned: 0, full: false };
+    }
+
+    function computeTotalScore(examId) {
+      const exam = EXAMS[examId];
+      const st = state[examId];
+      let total = 0;
+      exam.questions.forEach(q => {
+        total += evaluateQuestion(q, st).earned;
+      });
+      return Number(total.toFixed(2));
+    }
+
+    function updateProgress() {
+      const exam = EXAMS[currentExamId];
+      const st = state[currentExamId];
+      let answeredCount = 0;
+      exam.questions.forEach(q => {
+        const a = st.answers[q.id];
+        if (!a) return;
+        if (typeof a === "string" && a.trim().length > 0) answeredCount++;
+        else if (typeof a === "object" && Object.values(a).some(v => v !== "" && v !== false)) answeredCount++;
+      });
+      document.getElementById("progressText").textContent = `Đã trả lời: ${answeredCount}/${exam.questions.length} câu`;
+    }
+
+    function updateScoreBanner() {
+      const st = state[currentExamId];
+      const exam = EXAMS[currentExamId];
+      const hasEssay = exam.questions.some(q => q.type === "essay");
+      const banner = document.getElementById("scoreBanner");
+      if (!st.submitted) {
+        banner.classList.add("hidden");
+        return;
+      }
+      const total = computeTotalScore(currentExamId);
+      banner.classList.remove("hidden", "bg-emerald-50", "border-emerald-300", "text-emerald-950", "bg-amber-50", "border-amber-300", "text-amber-950");
+
+      if (total >= 8) {
+        banner.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-950");
+        document.getElementById("scoreFeedback").textContent = hasEssay
+          ? "🎉 Xuất sắc! Con nắm kiến thức Công nghệ rất vững (tự luận có thể bấm chấm thêm bên dưới)."
+          : "🎉 Xuất sắc! Con đã hoàn thành rất tốt đề thi này!";
+      } else {
+        banner.classList.add("bg-amber-50", "border-amber-300", "text-amber-950");
+        document.getElementById("scoreFeedback").textContent = hasEssay
+          ? "💪 Cố lên! Con xem lại các câu màu đỏ và đừng quên tự chấm phần Tự luận bên dưới nhé."
+          : "💪 Cố lên! Con xem lại giải thích ở các câu màu đỏ rồi thử làm lại nhé.";
+      }
+      document.getElementById("scoreValue").textContent = `${total} / 10 điểm`;
+    }
+
+    // ==========================================
+    // EVENTS
+    // ==========================================
+    function switchTab(id) {
+      currentExamId = id;
+      renderTabs();
+      renderExam();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("fontSizeBtn").addEventListener("click", () => {
+      isLargeText = !isLargeText;
+      document.body.classList.toggle("text-xl-mode", isLargeText);
+      document.getElementById("fontSizeBtn").textContent = isLargeText ? "🔍 Cỡ chữ: Rất lớn" : "🔍 Cỡ chữ: Vừa";
+    });
+
+    document.getElementById("submitBtn").addEventListener("click", () => {
+      const st = state[currentExamId];
+      st.submitted = true;
+      const total = computeTotalScore(currentExamId);
+      saveBest(currentExamId, total);
+      renderExam();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (total >= 7 && typeof confetti === "function") {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      }
+    });
+
+    function resetCurrentExam() {
+      state[currentExamId] = { answers: {}, submitted: false, essayScores: {} };
+      renderExam();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("resetBtn").addEventListener("click", resetCurrentExam);
+    document.getElementById("resetTopBtn").addEventListener("click", resetCurrentExam);
+
+    // Init
+    renderTabs();
+    renderExam();
+  </script>
+</body>
+</html>

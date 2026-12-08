@@ -87,6 +87,7 @@ const socialLinks = Object.entries(SITE.social).filter(
         <nav class="site-nav" aria-label="Điều hướng chính">
           <a href="/blog">Blog</a>
           <a href="/english/" aria-current={Astro.url.pathname.startsWith('/english') ? 'page' : undefined}>English</a>
+          <a href="/on-tap/" aria-current={Astro.url.pathname === '/on-tap' || Astro.url.pathname.startsWith('/on-tap/') ? 'page' : undefined}>Ôn tập</a>
           <a href="/about">Giới thiệu</a>
         </nav>
         <button
