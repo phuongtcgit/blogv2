@@ -1,7 +1,12 @@
 import { getEnglishGrade, isEnglishReinforcementPath, type EnglishGrade } from './english-grades.ts';
+import { ENGLISH_CURRICULUM } from './english-curriculum.ts';
 
 export interface EnglishLesson {
   title: string;
+  shortTitle?: string;
+  unitLabel?: string;
+  emoji?: string;
+  subtitle?: string;
   url: string;
   date?: string;
   grade?: EnglishGrade;
@@ -27,6 +32,14 @@ export function cleanEnglishTitle(value: string): string {
     .trim();
 }
 
+export function shortenEnglishTitle(value: string): string {
+  return cleanEnglishTitle(value)
+    .replace(/^Bé\s+Học\s+(?:Về\s+)?/iu, '')
+    .replace(/^Lớp\s+\d+\s*[•·:\-–—]\s*/iu, '')
+    .replace(/^Unit\s+\d+(?:[–\-]\d+)?\s*:\s*/iu, '')
+    .trim();
+}
+
 // Vite supplies the HTML at compile time, before deployment. Rendering the
 // library never needs access to the source tree or a particular working directory.
 function readEnglishCatalog(sources: Record<string, string>, reinforcement: boolean): EnglishLesson[] {
@@ -47,9 +60,27 @@ function readEnglishCatalog(sources: Record<string, string>, reinforcement: bool
       const date = parsed && !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === candidate
         ? candidate : undefined;
       const url = `/english/${relative.split('/').map(encodeURIComponent).join('/')}`;
-      const number = reinforcement ? name.match(/^[lg]\d+_(?:u)?(\d+)_/i)?.[1] : undefined;
-      const order = number === undefined ? undefined : Number(number);
-      return { title, url, date, grade: getEnglishGrade(relative)?.slug, order };
+      const curriculum = ENGLISH_CURRICULUM[relative];
+      const number = curriculum?.order ?? (reinforcement
+        ? (() => {
+            const m = name.match(/^[lg]\d+_(?:u)?(\d+)_/i)?.[1];
+            return m === undefined ? undefined : Number(m);
+          })()
+        : (() => {
+            const m = name.match(/^[lg]\d+_u(\d+)(?:_|\.)/i)?.[1];
+            return m === undefined ? undefined : Number(m);
+          })());
+      return {
+        title,
+        shortTitle: curriculum?.shortTitle ?? shortenEnglishTitle(title),
+        unitLabel: curriculum?.unitLabel,
+        emoji: curriculum?.emoji,
+        subtitle: curriculum?.subtitle,
+        url,
+        date,
+        grade: getEnglishGrade(relative)?.slug,
+        order: number,
+      };
     });
 
   // A filename date survives clones/deploys, unlike filesystem modification time.

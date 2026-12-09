@@ -4,35 +4,110 @@ import { ENGLISH_WORKBOOKS } from '../lib/english-workbooks';
 
 interface Props { grade: EnglishGrade; reinforcementCount?: number }
 const workbook = ENGLISH_WORKBOOKS.find(({ grade }) => grade === Astro.props.grade);
-const { reinforcementCount = 0 } = Astro.props;
+const { grade, reinforcementCount = 0 } = Astro.props;
+const gradeIcon = grade === 'lop-1' ? '📘' : '📗';
 ---
 
-{workbook && (
-  <aside class="workbook-link" aria-label={workbook.title}>
-    <div>
-      <h2>{workbook.title}</h2>
-      <p>{workbook.description}</p>
-      {reinforcementCount > 0 && <p>Thêm {reinforcementCount} bài tăng cường: nhớ chữ, tập viết, ghép chữ, nghe và nói.</p>}
-    </div>
-    <div class="workbook-actions">
-      <a href={workbook.url}>Làm bài tập →</a>
-      {reinforcementCount > 0 && <a class="reinforcement-link" href={`/english/${workbook.grade}/tang-cuong/`}>Tăng cường ({reinforcementCount}) →</a>}
-    </div>
-  </aside>
+{(workbook || reinforcementCount > 0) && (
+  <div class="english-pinned-grid" aria-label="Tài liệu ghim đầu khối lớp">
+    {workbook && (
+      <a class="pinned-card pinned-card--sbt" href={workbook.url}>
+        <span class="pinned-emoji" aria-hidden="true">{gradeIcon}</span>
+        <div class="pinned-body">
+          <span class="pinned-badge">Ghim • Sách Bài Tập (SBT)</span>
+          <strong class="pinned-title">{workbook.title}</strong>
+          <span class="pinned-desc">{workbook.description}</span>
+        </div>
+        <span class="pinned-arrow" aria-hidden="true">→</span>
+      </a>
+    )}
+    {reinforcementCount > 0 && (
+      <a class="pinned-card pinned-card--boost" href={`/english/${grade}/tang-cuong/`}>
+        <span class="pinned-emoji" aria-hidden="true">🚀</span>
+        <div class="pinned-body">
+          <span class="pinned-badge">Ghim • 3 ngày/tuần</span>
+          <strong class="pinned-title">Từ vựng 4-trong-1 ({reinforcementCount} bộ)</strong>
+          <span class="pinned-desc">Nhớ chữ, tập viết, ghép chữ, nghe &amp; nói.</span>
+        </div>
+        <span class="pinned-arrow" aria-hidden="true">→</span>
+      </a>
+    )}
+  </div>
 )}
 
 <style>
-  .workbook-link {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-    gap: 0.75rem 1rem; padding: 1rem; margin: 1.5rem 0;
-    border: 1px solid var(--border); border-radius: var(--radius); background: var(--code-bg);
+  .english-pinned-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    margin: 0.75rem 0 1.25rem;
   }
-  h2 { margin: 0; font: 600 0.95rem/1.5 var(--font-mono); }
-  p { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--text-soft); }
-  .workbook-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-  a {
-    display: inline-flex; align-items: center; min-height: 44px; padding: 0.4rem 0.75rem;
-    border: 1px solid var(--accent); border-radius: var(--radius); background: var(--bg);
-    font: 600 0.875rem var(--font-mono);
+
+  @media (min-width: 640px) {
+    .english-pinned-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .pinned-card {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-height: 4.75rem;
+    padding: 0.9rem 1rem;
+    border: 1.5px solid var(--accent);
+    border-radius: 10px;
+    background: var(--code-bg);
+    color: var(--text);
+    text-decoration: none;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .pinned-card:hover,
+  .pinned-card:focus-visible {
+    background: var(--bg);
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+
+  .pinned-emoji {
+    font-size: 1.65rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .pinned-body {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .pinned-badge {
+    font: 700 0.72rem/1.2 var(--font-mono);
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .pinned-title {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: var(--text);
+  }
+
+  .pinned-desc {
+    font-size: 0.825rem;
+    line-height: 1.35;
+    color: var(--text-soft);
+  }
+
+  .pinned-arrow {
+    font: 700 1rem var(--font-mono);
+    color: var(--accent);
+    flex-shrink: 0;
   }
 </style>

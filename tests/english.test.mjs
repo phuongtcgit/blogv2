@@ -93,3 +93,24 @@ test('reinforcement folders have their own catalog, use topic headings and follo
   assert.ok(exercises.every(({ url }) => url.includes('/tang-cuong/')));
   assert.deepEqual(getEnglishReinforcements(Object.fromEntries(Object.entries(sources).reverse())), exercises);
 });
+
+test('Global Success Grade 3 lessons follow Starter -> Unit 1 -> Unit 20 order with clean titles and emojis', () => {
+  const sources = {
+    '/public/english/lop-3/at_the_zoo_learning.html': '<title>Bé Học Động Vật Ở Sở Thú (At the Zoo) - Tiếng Anh Mỹ &amp; Tiếng Việt</title>',
+    '/public/english/lop-3/colors_learning.html': '<title>Bé Học Màu Sắc (Colors) - Tiếng Anh Mỹ &amp; Tiếng Việt</title>',
+    '/public/english/lop-3/greetings_and_names_learning.html': '<title>Bé Học Chào Hỏi &amp; Giới Thiệu Tên (Hello &amp; Our Names) - Tiếng Anh Mỹ &amp; Tiếng Việt</title>',
+    '/public/english/lop-3/numbers_learning.html': '<title>Bé Học Số Đếm (Numbers 1–12) - Tiếng Anh Mỹ &amp; Tiếng Việt</title>',
+    '/public/english/lop-3/alphabet_learning.html': '<title>Bé Học Bảng Chữ Cái (The Alphabet A–Z) - Tiếng Anh Mỹ &amp; Tiếng Việt</title>',
+  };
+  const lessons = getEnglishLessons(sources);
+  assert.deepEqual(
+    lessons.map(({ unitLabel, shortTitle, emoji }) => [unitLabel, shortTitle, emoji]),
+    [
+      ['Starter', 'The Alphabet (A–Z)', '🔤'],
+      ['Starter', 'Numbers (1–12)', '🔢'],
+      ['Unit 1–2', 'Hello & Our Names', '👋'],
+      ['Unit 9', 'Colors', '🌈'],
+      ['Unit 20', 'At the Zoo', '🦁'],
+    ]
+  );
+});

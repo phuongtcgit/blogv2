@@ -309,8 +309,24 @@
       }).join('');
     }
 
+    function toAudioSlug(text) {
+      return String(text || '')
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/['’`]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
     const humanAudioCache = {};
     let currentAudioEl = null;
+    let playbackToken = 0;
+    let fallbackTimer = null;
+    let isSlowMode = false;
+
+    const FEMALE_VOICE_HINTS = ['aria', 'jenny', 'ava', 'emma', 'samantha', 'susan', 'michelle', 'allison', 'victoria', 'kathy', 'zira', 'joanna', 'salli', 'kendra', 'kimberly', 'ivy', 'female', 'woman', 'google us english'];
+    const MALE_VOICE_HINTS = ['andrew', 'guy', 'brian', 'christopher', 'eric', 'alex', 'david', 'mark', 'daniel', 'fred', 'roger', 'steffan', 'matthew', 'joey', 'justin', 'kevin', 'aaron', 'male', 'man'];
 
     function isNaturalVoice(v) {
       const n = v.name.toLowerCase();
@@ -322,41 +338,17 @@
       let score = 0;
       if (v.lang.toLowerCase().startsWith('en-us') || v.lang.toLowerCase() === 'en_us') score += 50;
       if (isNaturalVoice(v)) score += 100;
-      if (n.includes('aria') || n.includes('jenny') || n.includes('ava') || n.includes('emma')) score += (gender === 'female' ? 40 : -20);
-      if (n.includes('andrew') || n.includes('guy') || n.includes('brian') || n.includes('christopher') || n.includes('eric')) score += (gender === 'male' ? 40 : -20);
-      const femaleHints = ['samantha', 'jenny', 'aria', 'ava', 'emma', 'susan', 'michelle', 'allison', 'victoria', 'kathy', 'zira', 'female', 'woman', 'google us english'];
-      const maleHints = ['andrew', 'guy', 'brian', 'alex', 'david', 'mark', 'christopher', 'eric', 'daniel', 'fred', 'roger', 'steffan', 'male', 'man'];
-      if (gender === 'female' && femaleHints.some(h => n.includes(h))) score += 25;
-      if (gender === 'male' && maleHints.some(h => n.includes(h))) score += 25;
+      if (n.includes('aria') || n.includes('jenny') || n.includes('ava') || n.includes('emma')) score += (gender === 'female' ? 40 : -30);
+      if (n.includes('andrew') || n.includes('guy') || n.includes('brian') || n.includes('christopher') || n.includes('eric')) score += (gender === 'male' ? 40 : -30);
+      if (gender === 'female') {
+        if (FEMALE_VOICE_HINTS.some(h => n.includes(h))) score += 30;
+        if (MALE_VOICE_HINTS.some(h => n.includes(h))) score -= 40;
+      } else {
+        if (MALE_VOICE_HINTS.some(h => n.includes(h))) score += 30;
+        if (FEMALE_VOICE_HINTS.some(h => n.includes(h))) score -= 40;
+      }
       if (n.includes('zira') || n.includes('david')) score -= 15;
       return score;
-    }
-
-    function populateVoiceSelects(pool) {
-      const fSel = document.getElementById('select-female-voice');
-      const mSel = document.getElementById('select-male-voice');
-      if (!fSel || !mSel) return;
-      const sortedF = [...pool].sort((a, b) => scoreVoice(b, 'female') - scoreVoice(a, 'female'));
-      const sortedM = [...pool].sort((a, b) => scoreVoice(b, 'male') - scoreVoice(a, 'male'));
-      fSel.innerHTML = sortedF.map(v => `<option value="${v.name}">${v.name}</option>`).join('');
-      mSel.innerHTML = sortedM.map(v => `<option value="${v.name}">${v.name}</option>`).join('');
-      if (femaleUsVoice) fSel.value = femaleUsVoice.name;
-      if (maleUsVoice) mSel.value = maleUsVoice.name;
-      fSel.onchange = () => { femaleUsVoice = pool.find(v => v.name === fSel.value) || femaleUsVoice; updateVoiceQualityBadge(); speakPart(selectedPartId, 'female'); };
-      mSel.onchange = () => { maleUsVoice = pool.find(v => v.name === mSel.value) || maleUsVoice; updateVoiceQualityBadge(); speakPart(selectedPartId, 'male'); };
-    }
-
-    function updateVoiceQualityBadge() {
-      const badge = document.getElementById('voice-quality-badge');
-      if (!badge) return;
-      const hasNatural = (femaleUsVoice && isNaturalVoice(femaleUsVoice)) || (maleUsVoice && isNaturalVoice(maleUsVoice));
-      if (hasNatural) {
-        badge.textContent = '✨ Đang dùng giọng Neural tự nhiên, truyền cảm';
-        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
-      } else {
-        badge.textContent = '💡 Mẹo: Mở bằng Microsoft Edge hoặc chọn "🎙️ Người thật" để giọng hay nhất';
-        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200';
-      }
     }
 
     function pickVoices() {
@@ -366,13 +358,17 @@
       const enUsVoices = voices.filter(v => v.lang.toLowerCase().startsWith('en-us') || v.lang.toLowerCase() === 'en_us');
       const fallbackEn = voices.filter(v => v.lang.toLowerCase().startsWith('en'));
       const pool = enUsVoices.length ? enUsVoices : fallbackEn;
-      const sortedF = [...pool].sort((a, b) => scoreVoice(b, 'female') - scoreVoice(a, 'female'));
-      const sortedM = [...pool].sort((a, b) => scoreVoice(b, 'male') - scoreVoice(a, 'male'));
+      const femalePool = pool.filter(v => !MALE_VOICE_HINTS.some(h => v.name.toLowerCase().includes(h)));
+      const malePool = pool.filter(v => !FEMALE_VOICE_HINTS.some(h => v.name.toLowerCase().includes(h)));
+      const sortedF = [...(femalePool.length ? femalePool : pool)].sort((a, b) => scoreVoice(b, 'female') - scoreVoice(a, 'female'));
+      const sortedM = [...(malePool.length ? malePool : pool)].sort((a, b) => scoreVoice(b, 'male') - scoreVoice(a, 'male'));
       femaleUsVoice = sortedF[0] || null;
       maleUsVoice = sortedM.find(v => v !== femaleUsVoice) || sortedM[0] || null;
-      viVoice = voices.find(v => v.lang.toLowerCase().startsWith('vi')) || null;
-      populateVoiceSelects(pool);
-      updateVoiceQualityBadge();
+      if (typeof viVoice !== 'undefined') {
+        viVoice = voices.find(v => v.lang.toLowerCase().startsWith('vi')) || null;
+      }
+      if (typeof populateVoiceSelects === 'function') populateVoiceSelects(pool);
+      if (typeof updateVoiceQualityBadge === 'function') updateVoiceQualityBadge();
     }
 
     if ('speechSynthesis' in window) {
@@ -380,31 +376,101 @@
       window.speechSynthesis.onvoiceschanged = pickVoices;
     }
 
-    function stopAllSpeech() {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      if (currentAudioEl) { currentAudioEl.pause(); currentAudioEl = null; }
-    }
-
-    function speakText(text, gender = 'female', onEnd = null) {
-      if (!('speechSynthesis' in window)) return;
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      u.rate = speechRate;
-      if (gender === 'female') {
-        if (femaleUsVoice) u.voice = femaleUsVoice;
-        u.pitch = (femaleUsVoice && isNaturalVoice(femaleUsVoice)) ? 1.02 : ((femaleUsVoice && femaleUsVoice === maleUsVoice) ? 1.18 : 1.05);
-      } else {
-        if (maleUsVoice) u.voice = maleUsVoice;
-        u.pitch = (maleUsVoice && isNaturalVoice(maleUsVoice)) ? 0.98 : ((femaleUsVoice && femaleUsVoice === maleUsVoice) ? 0.80 : 0.92);
+    let audioCtx = null;
+    function initWebAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
       }
-      if (onEnd) u.onend = onEnd;
-      window.speechSynthesis.speak(u);
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     }
 
-    async function speakHumanWord(word, fullPhrase, fallbackGender = 'female') {
-      const key = word.toLowerCase().trim();
+    function wakeSpeakerWithSilence() {
       try {
-        if (!(key in humanAudioCache)) {
+        initWebAudio();
+        if (!audioCtx) return;
+        const buffer = audioCtx.createBuffer(1, 1, 22050);
+        const source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audioCtx.destination);
+        source.start(0);
+      } catch (e) {}
+    }
+
+    function stopAllSpeech() {
+      playbackToken += 1;
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (currentAudioEl) {
+        currentAudioEl.onended = null;
+        currentAudioEl.onerror = null;
+        currentAudioEl.pause();
+        currentAudioEl = null;
+      }
+    }
+
+    function speakSynthesisFallback(text, gender = 'female', onEnd = null, token = playbackToken) {
+      if (!('speechSynthesis' in window)) {
+        if (onEnd && token === playbackToken) onEnd();
+        return;
+      }
+      wakeSpeakerWithSilence();
+      fallbackTimer = setTimeout(() => {
+        if (token !== playbackToken) return;
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = isSlowMode ? 0.78 : 0.96;
+        if (gender === 'female') {
+          if (femaleUsVoice) u.voice = femaleUsVoice;
+          u.pitch = (femaleUsVoice && isNaturalVoice(femaleUsVoice)) ? 1.02 : ((femaleUsVoice && femaleUsVoice === maleUsVoice) ? 1.18 : 1.05);
+        } else {
+          if (maleUsVoice) u.voice = maleUsVoice;
+          u.pitch = (maleUsVoice && isNaturalVoice(maleUsVoice)) ? 0.98 : ((femaleUsVoice && femaleUsVoice === maleUsVoice) ? 0.80 : 0.92);
+        }
+        if (onEnd) u.onend = () => { if (token === playbackToken) onEnd(); };
+        window.speechSynthesis.speak(u);
+      }, 1000);
+    }
+
+    function playOfflineAudio(text, gender = 'female', onEnd = null, token = playbackToken) {
+      const slug = toAudioSlug(text);
+      if (!slug) {
+        speakSynthesisFallback(text, gender, onEnd, token);
+        return;
+      }
+      const url = `/audio/${gender}/${slug}.mp3`;
+      const audio = new Audio(url);
+      currentAudioEl = audio;
+      audio.playbackRate = isSlowMode ? 0.78 : 1.0;
+      let settled = false;
+      const fallback = () => {
+        if (settled || token !== playbackToken) return;
+        settled = true;
+        if (currentAudioEl === audio) currentAudioEl = null;
+        speakSynthesisFallback(text, gender, onEnd, token);
+      };
+      audio.onended = () => {
+        if (settled || token !== playbackToken) return;
+        settled = true;
+        if (currentAudioEl === audio) currentAudioEl = null;
+        if (onEnd) onEnd();
+      };
+      audio.onerror = fallback;
+      try {
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') p.catch(fallback);
+      } catch (e) {
+        fallback();
+      }
+    }
+
+    async function speakHumanWord(word, fullPhrase = word, fallbackGender = 'female', token = playbackToken) {
+      const key = String(word || fullPhrase || '').toLowerCase().trim();
+      try {
+        if (key && !(key in humanAudioCache)) {
           const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(key)}`);
           if (!res.ok) throw new Error('Not found');
           const data = await res.json();
@@ -420,16 +486,55 @@
           }
           humanAudioCache[key] = audioUrl || null;
         }
-        const url = humanAudioCache[key];
-        if (url) {
-          stopAllSpeech();
-          currentAudioEl = new Audio(url);
-          currentAudioEl.playbackRate = speechRate < 0.85 ? 0.85 : 1.0;
-          await currentAudioEl.play();
+        const url = key ? humanAudioCache[key] : null;
+        if (url && token === playbackToken) {
+          const audio = new Audio(url);
+          currentAudioEl = audio;
+          audio.playbackRate = isSlowMode ? 0.78 : 1.0;
+          await audio.play();
           return;
         }
       } catch (err) {}
-      speakText(fullPhrase, fallbackGender);
+      if (token === playbackToken) {
+        playOfflineAudio(fullPhrase || word, fallbackGender, null, token);
+      }
+    }
+
+    function speakText(text, mode = 'female', onEnd = null) {
+      const token = playbackToken;
+      if (mode === 'both') {
+        playOfflineAudio(text, 'female', () => {
+          if (token === playbackToken) playOfflineAudio(text, 'male', onEnd, token);
+        }, token);
+      } else if (mode === 'human') {
+        const wordKey = String(text || '').trim().split(/\s+/)[0].replace(/[^a-zA-Z-]/g, '');
+        speakHumanWord(wordKey, text, 'female', token);
+      } else {
+        playOfflineAudio(text, mode === 'male' ? 'male' : 'female', onEnd, token);
+      }
+    }
+
+    function populateVoiceSelects(pool) {
+      const fSel = document.getElementById('select-female-voice');
+      const mSel = document.getElementById('select-male-voice');
+      if (!fSel || !mSel) return;
+      const femalePool = pool.filter(v => !MALE_VOICE_HINTS.some(h => v.name.toLowerCase().includes(h)));
+      const malePool = pool.filter(v => !FEMALE_VOICE_HINTS.some(h => v.name.toLowerCase().includes(h)));
+      const sortedF = [...(femalePool.length ? femalePool : pool)].sort((a, b) => scoreVoice(b, 'female') - scoreVoice(a, 'female'));
+      const sortedM = [...(malePool.length ? malePool : pool)].sort((a, b) => scoreVoice(b, 'male') - scoreVoice(a, 'male'));
+      fSel.innerHTML = sortedF.map(v => `<option value="${v.name}">${v.name}</option>`).join('');
+      mSel.innerHTML = sortedM.map(v => `<option value="${v.name}">${v.name}</option>`).join('');
+      if (femaleUsVoice) fSel.value = femaleUsVoice.name;
+      if (maleUsVoice) mSel.value = maleUsVoice.name;
+      fSel.onchange = () => { femaleUsVoice = pool.find(v => v.name === fSel.value) || femaleUsVoice; updateVoiceQualityBadge(); speakPart(selectedPartId, 'female'); };
+      mSel.onchange = () => { maleUsVoice = pool.find(v => v.name === mSel.value) || maleUsVoice; updateVoiceQualityBadge(); speakPart(selectedPartId, 'male'); };
+    }
+
+    function updateVoiceQualityBadge() {
+      const badge = document.getElementById('voice-quality-badge');
+      if (!badge) return;
+      badge.textContent = '🎧 Âm thanh US chuẩn Offline (Aria & Andrew) • Dự phòng giọng máy';
+      badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
     }
 
     function speakPart(partId, overrideGender = null) {
@@ -437,25 +542,32 @@
       if (!part) return;
       stopAllSpeech();
       const mode = overrideGender || voiceMode;
-      if (mode === 'human') speakHumanWord(part.audio, part.en, 'female');
-      else if (mode === 'both') speakText(part.en, 'female', () => setTimeout(() => speakText(part.en, 'male'), 220));
-      else speakText(part.en, mode);
+      if (mode === 'human') {
+        speakHumanWord(part.audio || part.audioWord || part.en, part.en, 'female', playbackToken);
+      } else {
+        speakText(part.en, mode);
+      }
     }
 
     function speakVietnamese(text) {
       if (!('speechSynthesis' in window)) return;
       stopAllSpeech();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'vi-VN';
-      if (viVoice) u.voice = viVoice;
-      u.rate = 0.95;
-      window.speechSynthesis.speak(u);
+      const token = playbackToken;
+      wakeSpeakerWithSilence();
+      fallbackTimer = setTimeout(() => {
+        if (token !== playbackToken) return;
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'vi-VN';
+        if (viVoice) u.voice = viVoice;
+        u.rate = 0.95;
+        window.speechSynthesis.speak(u);
+      }, 1000);
     }
 
     function unlockAudio() {
       const banner = document.getElementById('audio-banner');
       if (banner) banner.classList.add('hidden');
-      initWebAudio();
+      wakeSpeakerWithSilence();
       if ('speechSynthesis' in window) {
         pickVoices();
         const silent = new SpeechSynthesisUtterance('');
@@ -463,14 +575,6 @@
       }
     }
 
-    let audioCtx = null;
-    function initWebAudio() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    }
     function playNote(freq, duration = 0.25, type = 'sine', gainVal = 0.16) {
       initWebAudio();
       if (!audioCtx) return;
@@ -487,11 +591,13 @@
       osc.start(now);
       osc.stop(now + duration + 0.02);
     }
+
     function playSuccessChime() {
       playNote(523.25, 0.14, 'sine', 0.18);
       setTimeout(() => playNote(659.25, 0.14, 'sine', 0.18), 90);
       setTimeout(() => playNote(783.99, 0.28, 'sine', 0.2), 180);
     }
+
     function playGentleError() {
       playNote(260, 0.18, 'triangle', 0.14);
       setTimeout(() => playNote(220, 0.22, 'triangle', 0.12), 120);
@@ -507,7 +613,8 @@
         return `<div class="p-3 rounded-xl bg-white border border-slate-100"><p class="font-display font-bold text-sm sm:text-base text-slate-800 leading-relaxed">${lineHtml}</p><p class="text-xs text-slate-500 mt-1">${line.vi}</p></div>`;
       }).join('');
       box.querySelectorAll('.song-word-btn').forEach(btn => {
-        btn.addEventListener('click', () => { unlockAudio(); selectPart(btn.dataset.part, true); });
+        btn.addEventListener('click', () => { unlockAudio(); updateVoiceQualityBadge();
+    selectPart(btn.dataset.part, true); });
       });
     }
 
@@ -638,11 +745,13 @@
 
     document.getElementById('hover-toggle').addEventListener('change', (e) => { hoverEnabled = e.target.checked; });
     document.getElementById('speed-slow').addEventListener('click', () => {
-      speechRate = 0.76;
+      isSlowMode = true;
+      speechRate = 0.78;
       document.getElementById('speed-slow').className = 'speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
       document.getElementById('speed-normal').className = 'speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
     });
     document.getElementById('speed-normal').addEventListener('click', () => {
+      isSlowMode = false;
       speechRate = 0.96;
       document.getElementById('speed-normal').className = 'speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
       document.getElementById('speed-slow').className = 'speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
@@ -651,7 +760,13 @@
     document.getElementById('btn-speak-female').addEventListener('click', () => { unlockAudio(); speakPart(selectedPartId, 'female'); });
     document.getElementById('btn-speak-male').addEventListener('click', () => { unlockAudio(); speakPart(selectedPartId, 'male'); });
     document.getElementById('btn-speak-vi').addEventListener('click', () => { unlockAudio(); const p = PART_MAP[selectedPartId]; if (p) speakVietnamese(p.vi); });
-    document.getElementById('btn-speak-sentence').addEventListener('click', () => { unlockAudio(); const p = PART_MAP[selectedPartId]; if (!p) return; stopAllSpeech(); speakText(p.sentEn, voiceMode === 'male' ? 'male' : 'female'); });
+    document.getElementById('btn-speak-sentence').addEventListener('click', () => {
+      unlockAudio();
+      const p = PART_MAP[selectedPartId];
+      if (!p) return;
+      stopAllSpeech();
+      speakText(p.sentEn, voiceMode === 'human' ? 'female' : voiceMode);
+    });
 
     let currentYtId = 'CnevsHDtJXo';
     let inlinePlayerActive = false;

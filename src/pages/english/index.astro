@@ -1,21 +1,46 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { englishLessons as lessons, englishReinforcements } from '../../lib/english-library';
+import { ENGLISH_GRADES } from '../../lib/english-grades';
 import EnglishGradeNav from '../../components/EnglishGradeNav.astro';
 import EnglishLessonList from '../../components/EnglishLessonList.astro';
+import EnglishWorkbookLink from '../../components/EnglishWorkbookLink.astro';
+
+const gradeGroups = ENGLISH_GRADES.map((grade) => ({
+  ...grade,
+  lessons: lessons.filter((lesson) => lesson.grade === grade.slug),
+  reinforcementCount: englishReinforcements.filter((lesson) => lesson.grade === grade.slug).length,
+}));
+const ungrouped = lessons.filter((lesson) => !lesson.grade);
 ---
 
-<BaseLayout title="English cùng con" description="Các bài học tiếng Anh cùng con: từ vựng, phát âm, bài hát và trò chơi.">
+<BaseLayout title="English cùng con" description="Các bài học tiếng Anh cùng con theo chương trình Global Success: từ vựng, phát âm, bài hát, sách bài tập và từ vựng 4-trong-1." wide>
   <h1 class="page-title">English cùng con</h1>
-  <p class="topic-note">Cùng học từ vựng, nghe phát âm, hát và chơi bằng tiếng Anh.</p>
+  <p class="topic-note">Học theo chương trình Global Success: nghe giọng Nữ/Nam (US), bài hát, sách bài tập và luyện từ vựng 4-trong-1.</p>
   <EnglishGradeNav lessons={lessons} reinforcements={englishReinforcements} />
 
-  {lessons.length ? (
-    <section aria-labelledby="english-lessons">
-      <h2 class="section-title" id="english-lessons">{lessons.length} bài học</h2>
-      <EnglishLessonList lessons={lessons} showGrade />
+  {gradeGroups.map((group) => (
+    <section class="grade-section" aria-labelledby={`english-${group.slug}`}>
+      <h2 class="section-title" id={`english-${group.slug}`}>{group.label} · {group.lessons.length} bài học</h2>
+      <EnglishWorkbookLink grade={group.slug} reinforcementCount={group.reinforcementCount} />
+      {group.lessons.length ? (
+        <EnglishLessonList lessons={group.lessons} />
+      ) : (
+        <p class="topic-note">Bài học {group.label.toLowerCase()} sẽ sớm được cập nhật.</p>
+      )}
     </section>
-  ) : (
-    <p class="topic-note">Bài học mới sẽ sớm được cập nhật.</p>
+  ))}
+
+  {ungrouped.length > 0 && (
+    <section class="grade-section" aria-labelledby="english-other">
+      <h2 class="section-title" id="english-other">Bài học chung · {ungrouped.length} bài</h2>
+      <EnglishLessonList lessons={ungrouped} showGrade />
+    </section>
   )}
 </BaseLayout>
+
+<style>
+  .grade-section + .grade-section {
+    margin-top: 2.5rem;
+  }
+</style>

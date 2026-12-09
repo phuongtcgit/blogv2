@@ -7,12 +7,137 @@ interface Props { lessons: EnglishLesson[]; showGrade?: boolean }
 const { lessons, showGrade = false } = Astro.props;
 ---
 
-<ul class="post-list">
-  {lessons.map((lesson) => (
-    <li>
-      {lesson.date && <time datetime={lesson.date}>{formatDate(new Date(`${lesson.date}T00:00:00Z`))}</time>}
-      <a class="post-link" href={lesson.url}>{lesson.title}</a>
-      {showGrade && <p class="post-excerpt">{ENGLISH_GRADES.find(({ slug }) => slug === lesson.grade)?.label ?? 'Bài học chung'}</p>}
-    </li>
-  ))}
+<ul class="english-card-grid">
+  {lessons.map((lesson) => {
+    const gradeLabel = showGrade
+      ? ENGLISH_GRADES.find(({ slug }) => slug === lesson.grade)?.label ?? 'Bài học chung'
+      : undefined;
+    const displayTitle = lesson.shortTitle || lesson.title;
+    return (
+      <li>
+        <a class="post-link" href={lesson.url}>
+          <span class="english-card-emoji" aria-hidden="true">{lesson.emoji ?? '📖'}</span>
+          <div class="english-card-body">
+            {(lesson.unitLabel || gradeLabel || lesson.date) && (
+              <div class="english-card-meta">
+                {lesson.unitLabel && <span class="english-unit-badge">{lesson.unitLabel}</span>}
+                {gradeLabel && <span class="english-grade-badge">{gradeLabel}</span>}
+                {lesson.date && <time datetime={lesson.date}>{formatDate(new Date(`${lesson.date}T00:00:00Z`))}</time>}
+              </div>
+            )}
+            <span class="english-card-title">{displayTitle}</span>
+            {lesson.subtitle && <span class="english-card-sub">{lesson.subtitle}</span>}
+          </div>
+        </a>
+      </li>
+    );
+  })}
 </ul>
+
+<style>
+  .english-card-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  @media (min-width: 560px) {
+    .english-card-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 860px) {
+    .english-card-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .english-card-grid .post-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-height: 5.25rem;
+    height: 100%;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .english-card-grid .post-link:hover,
+  .english-card-grid .post-link:focus-visible {
+    border-color: var(--accent);
+    background: var(--code-bg);
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+
+  .english-card-grid .post-link:active {
+    transform: scale(0.99);
+  }
+
+  .english-card-emoji {
+    font-size: 1.65rem;
+    line-height: 1;
+    width: 2.5rem;
+    height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .english-card-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .english-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    font: 600 0.72rem/1.2 var(--font-mono);
+    color: var(--text-soft);
+  }
+
+  .english-unit-badge {
+    color: var(--accent);
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.1rem 0.38rem;
+  }
+
+  .english-card-title {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .english-card-grid .post-link:hover .english-card-title {
+    color: var(--accent);
+  }
+
+  .english-card-sub {
+    font-size: 0.825rem;
+    line-height: 1.35;
+    color: var(--text-soft);
+  }
+</style>
