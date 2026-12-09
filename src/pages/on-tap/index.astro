@@ -3,25 +3,177 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const subjects = [
   {
+    slug: 'toan',
+    emoji: '🧮',
+    name: 'Toán',
+    badge: 'Tập 1 · KNTT',
+    description: 'Bảng nhân chia, biểu thức số, đo lường (mm, g, ml, °C), hình học · 5 đề',
+  },
+  {
+    slug: 'tieng-viet',
+    emoji: '📖',
+    name: 'Tiếng Việt',
+    badge: 'Tập 1 · KNTT',
+    description: 'Đọc hiểu văn bản, từ loại, mẫu câu, dấu câu & tập làm văn · 5 đề',
+  },
+  {
+    slug: 'tieng-anh',
+    emoji: '🇬🇧',
+    name: 'Tiếng Anh',
+    badge: 'Global Success',
+    description: 'Từ vựng, ngữ pháp & đọc hiểu Unit 1–10 (bộ KNTT) · 5 đề',
+  },
+  {
+    slug: 'tu-nhien-xa-hoi',
+    emoji: '🌿',
+    name: 'Tự nhiên & Xã hội',
+    badge: 'Chủ đề 1–3 · KNTT',
+    description: 'Gia đình, phòng cháy 114, trường học, cộng đồng địa phương · 5 đề',
+  },
+  {
+    slug: 'tin-hoc',
+    emoji: '💻',
+    name: 'Tin học',
+    badge: 'Chủ đề 1–4 · KNTT',
+    description: 'Máy tính, bàn phím, chuột, Internet, thư mục & bảo mật · 5 đề',
+  },
+  {
     slug: 'cong-nghe',
+    emoji: '💡',
     name: 'Công nghệ',
-    description: 'Kết nối tri thức · 5 đề luyện tập có chấm điểm',
+    badge: 'Phần 1 · KNTT',
+    description: 'Sản phẩm công nghệ gia đình, đèn học, quạt điện, ti-vi, an toàn · 5 đề',
+  },
+  {
+    slug: 'dao-duc',
+    emoji: '❤️',
+    name: 'Đạo đức',
+    badge: 'Bài 1–7 · KNTT',
+    description: 'Chào cờ, yêu Tổ quốc, hàng xóm, ham học hỏi, giữ lời hứa · 5 đề',
   },
 ];
 ---
 
-<BaseLayout title="Ôn tập học kỳ 1" description="Đề ôn tập học kỳ 1 cho học sinh lớp 3.">
+<BaseLayout title="Ôn tập học kỳ 1" description="Đề ôn tập học kỳ 1 lớp 3 bộ Kết nối tri thức với cuộc sống: Toán, Tiếng Việt, Tiếng Anh, Tự nhiên & Xã hội, Tin học, Công nghệ, Đạo đức." wide>
   <h1 class="page-title">Ôn tập học kỳ 1</h1>
+  <p class="topic-note">Bộ đề tương tác lớp 3 sách <strong>Kết nối tri thức với cuộc sống</strong> — làm bài trực tiếp, chấm điểm và xem giải thích từng câu.</p>
 
-  <section aria-labelledby="lop-3">
-    <h2 class="section-title" id="lop-3">Lớp 3</h2>
-    <ul class="post-list">
-      {subjects.map(({ slug, name, description }) => (
+  <section aria-labelledby="lop-3" class="ontap-section">
+    <h2 class="section-title" id="lop-3">Lớp 3 · {subjects.length} môn học</h2>
+    <ul class="ontap-grid">
+      {subjects.map(({ slug, emoji, name, badge, description }) => (
         <li>
-          <a class="post-link" href={`/on-tap/lop-3/hoc-ky-1/${slug}.html`}>{name}</a>
-          <p class="post-excerpt">{description}</p>
+          <a class="post-link" href={`/on-tap/lop-3/hoc-ky-1/${slug}.html`}>
+            <span class="ontap-emoji" aria-hidden="true">{emoji}</span>
+            <div class="ontap-body">
+              <span class="ontap-badge">{badge}</span>
+              <span class="ontap-title">{name}</span>
+              <span class="ontap-desc">{description}</span>
+            </div>
+          </a>
         </li>
       ))}
     </ul>
   </section>
 </BaseLayout>
+
+<style>
+  .ontap-section {
+    margin-top: 1.5rem;
+  }
+
+  .ontap-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  @media (min-width: 560px) {
+    .ontap-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 860px) {
+    .ontap-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .ontap-grid .post-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-height: 5.5rem;
+    height: 100%;
+    padding: 0.95rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ontap-grid .post-link:hover,
+  .ontap-grid .post-link:focus-visible {
+    border-color: var(--accent);
+    background: var(--code-bg);
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+
+  .ontap-emoji {
+    font-size: 1.65rem;
+    line-height: 1;
+    width: 2.5rem;
+    height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .ontap-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+  }
+
+  .ontap-badge {
+    display: inline-block;
+    width: fit-content;
+    font: 600 0.72rem/1.2 var(--font-mono);
+    color: var(--accent);
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.1rem 0.38rem;
+  }
+
+  .ontap-title {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--text);
+  }
+
+  .ontap-grid .post-link:hover .ontap-title {
+    color: var(--accent);
+  }
+
+  .ontap-desc {
+    font-size: 0.825rem;
+    line-height: 1.4;
+    color: var(--text-soft);
+  }
+</style>
