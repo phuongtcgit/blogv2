@@ -283,6 +283,8 @@
     let hoverEnabled = true;
     let selectedPartId = ITEMS[0].id;
     let hoverTimer = null;
+    let lastHoveredPartId = null;
+    let suppressHoverUntil = 0;
 
     let femaleUsVoice = null;
     let maleUsVoice = null;
@@ -324,6 +326,7 @@
     let playbackToken = 0;
     let fallbackTimer = null;
     let isSlowMode = false;
+    let lastAudioPlayAt = 0;
 
     const FEMALE_VOICE_HINTS = ['aria', 'jenny', 'ava', 'emma', 'samantha', 'susan', 'michelle', 'allison', 'victoria', 'kathy', 'zira', 'joanna', 'salli', 'kendra', 'kimberly', 'ivy', 'female', 'woman', 'google us english'];
     const MALE_VOICE_HINTS = ['andrew', 'guy', 'brian', 'christopher', 'eric', 'alex', 'david', 'mark', 'daniel', 'fred', 'roger', 'steffan', 'matthew', 'joey', 'justin', 'kevin', 'aaron', 'male', 'man'];
@@ -435,7 +438,7 @@
       }, 1000);
     }
 
-    function playOfflineAudio(text, gender = 'female', onEnd = null, token = playbackToken) {
+    function playOfflineAudio(text, gender = 'female', onEnd = null, token = playbackToken, trimLeadingSilence = null) {
       const slug = toAudioSlug(text);
       if (!slug) {
         speakSynthesisFallback(text, gender, onEnd, token);
@@ -443,8 +446,20 @@
       }
       const url = `/audio/${gender}/${slug}.mp3`;
       const audio = new Audio(url);
+      audio.preload = 'auto';
       currentAudioEl = audio;
       audio.playbackRate = isSlowMode ? 0.78 : 1.0;
+      const speakerIsWarm = (Date.now() - lastAudioPlayAt) < 15000;
+      const shouldTrim = trimLeadingSilence !== null ? trimLeadingSilence : speakerIsWarm;
+      const seekTrimmed = () => {
+        if (!shouldTrim || token !== playbackToken) return;
+        if (Number.isFinite(audio.duration) && audio.duration > 1.35 && audio.currentTime < 0.8) {
+          try { audio.currentTime = 0.85; } catch (e) {}
+        }
+      };
+      if (audio.readyState >= 1) seekTrimmed();
+      else audio.addEventListener('loadedmetadata', seekTrimmed, { once: true });
+
       let settled = false;
       const fallback = () => {
         if (settled || token !== playbackToken) return;
@@ -455,13 +470,30 @@
       audio.onended = () => {
         if (settled || token !== playbackToken) return;
         settled = true;
+        lastAudioPlayAt = Date.now();
         if (currentAudioEl === audio) currentAudioEl = null;
         if (onEnd) onEnd();
       };
       audio.onerror = fallback;
       try {
         const p = audio.play();
-        if (p && typeof p.catch === 'function') p.catch(fallback);
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (token === playbackToken) lastAudioPlayAt = Date.now();
+          }).catch((err) => {
+            if (err && err.name === 'NotAllowedError') {
+              if (settled || token !== playbackToken) return;
+              settled = true;
+              if (currentAudioEl === audio) currentAudioEl = null;
+              const banner = document.getElementById('audio-banner');
+              if (banner) banner.classList.remove('hidden');
+              return;
+            }
+            fallback();
+          });
+        } else {
+          lastAudioPlayAt = Date.now();
+        }
       } catch (e) {
         fallback();
       }
@@ -504,7 +536,7 @@
       const token = playbackToken;
       if (mode === 'both') {
         playOfflineAudio(text, 'female', () => {
-          if (token === playbackToken) playOfflineAudio(text, 'male', onEnd, token);
+          if (token === playbackToken) playOfflineAudio(text, 'male', onEnd, token, true);
         }, token);
       } else if (mode === 'human') {
         const wordKey = String(text || '').trim().split(/\s+/)[0].replace(/[^a-zA-Z-]/g, '');
@@ -631,7 +663,10 @@
             const oy = ry < 60 ? 'top' : (ry > 360 ? 'bottom' : 'center');
             el.style.transformOrigin = ox + ' ' + oy;
           }
-          el.parentNode.appendChild(el);
+          if (el.parentNode.lastElementChild !== el) {
+            suppressHoverUntil = Date.now() + 140;
+            el.parentNode.appendChild(el);
+          }
         }
       });
     }
@@ -804,8 +839,18 @@
 
     document.querySelectorAll('.item-node').forEach(el => {
       const partId = el.dataset.part;
-      el.addEventListener('mouseenter', () => { if (currentMode !== 'explore' || !hoverEnabled) return; clearTimeout(hoverTimer); hoverTimer = setTimeout(() => selectPart(partId, true), 120); });
-      el.addEventListener('mouseleave', () => clearTimeout(hoverTimer));
+      el.addEventListener('mouseenter', () => {
+        if (currentMode !== 'explore' || !hoverEnabled) return;
+        if (Date.now() < suppressHoverUntil || lastHoveredPartId === partId) return;
+        lastHoveredPartId = partId;
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => selectPart(partId, true), 50);
+      });
+      el.addEventListener('mouseleave', () => {
+        if (Date.now() < suppressHoverUntil) return;
+        clearTimeout(hoverTimer);
+        if (lastHoveredPartId === partId) lastHoveredPartId = null;
+      });
       el.addEventListener('click', () => { unlockAudio(); if (currentMode === 'quiz') handleQuizAnswer(partId); else selectPart(partId, true); });
       el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unlockAudio(); if (currentMode === 'quiz') handleQuizAnswer(partId); else selectPart(partId, true); } });
     });
